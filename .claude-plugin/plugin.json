@@ -1,0 +1,14 @@
+{
+  "name": "deepge",
+  "displayName": "DeepGE",
+  "version": "0.1.0",
+  "description": "Run the web servers of DeepGE, a genome editing platform, from Claude Code, and hand the papers to cite back with every result.",
+  "author": {
+    "name": "DeepGE",
+    "url": "https://deepcrispr.info"
+  },
+  "homepage": "https://deepcrispr.info/api",
+  "repository": "https://github.com/deepge-crispr/deepge-mcp-api",
+  "license": "Apache-2.0",
+  "keywords": ["crispr", "genome-editing", "mcp"]
+}

@@ -1,0 +1,4 @@
+# Add this table to ~/.codex/config.toml, or run: codex mcp add deepge --url https://deepcrispr.info/mcp
+# A site with sign-in needs one more step: codex mcp login deepge
+[mcp_servers.deepge]
+url = "https://deepcrispr.info/mcp"

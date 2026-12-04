@@ -1,0 +1,264 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Try the scripts of the kit against a DeepGE site: a compact matrix, for each language that is installed, with one PASS, FAIL or SKIP line a case.
+#
+#   tests/run_scripts.sh [--really] SITE_ADDRESS
+#
+# The cases that submit a job (and the real jobs they make) run only against this computer (localhost, 127.x.x.x or [::1]), such as the local
+# site of the DeepGE repository started with `python tests/local_instance.py`. Against any other address only reads run, and the rest is
+# skipped. --really lets the job cases run against another address: never use it on the public site, whose jobs are real work for real people.
+#
+# A site with room for many jobs a minute runs every job case. A site that runs with its own, smaller limit cannot, so the job cases are
+# skipped and the limit is tried instead: checks are shown to cost nothing, the limit is used up, and every language is shown to stop at
+# once with exit code 4. Start the local site with RATE_LIMITS set high for the first kind, and
+# without it for the second.
+#
+# The programs are found on the PATH: python3 for Python, Rscript (with httr2 and jsonlite) for R and node for JavaScript; bash, curl and
+# jq are needed by the shell version and by this test. A language that is not installed is skipped. The exit code is 1 when a case failed.
+set -u
+
+REALLY=0
+if [ "${1-}" = --really ]; then
+  REALLY=1
+  shift
+fi
+BASE=${1-}
+if [ $# -ne 1 ] || [[ $BASE != http://* && $BASE != https://* ]]; then
+  echo "Usage: tests/run_scripts.sh [--really] SITE_ADDRESS   (for example http://127.0.0.1:8008)" >&2
+  exit 2
+fi
+for tool in curl jq; do
+  command -v $tool > /dev/null 2>&1 || {
+    echo "This test needs $tool." >&2
+    exit 2
+  }
+done
+BASE=${BASE%/}
+KIT=$(cd "$(dirname "$0")/.." && pwd)
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+
+# whether the address is this computer: the host, exactly
+re='^https?://([^/?#]+)'
+[[ $BASE =~ $re ]]
+authority=${BASH_REMATCH[1]-}
+re='^(\[[^]]*\]|[^:]*)'
+[[ $authority =~ $re ]]
+host=$(printf '%s' "${BASH_REMATCH[1]}" | tr '[:upper:]' '[:lower:]')
+re='^127(\.[0-9]{1,3}){3}$'
+SUBMIT=0
+if [ "$host" = localhost ] || [ "$host" = '[::1]' ] || [[ $host =~ $re ]] || [ $REALLY = 1 ]; then SUBMIT=1; fi
+
+FAILS=0
+pass() { echo "PASS $1 $2${3:+: $3}"; }
+fail() {
+  echo "FAIL $1 $2${3:+: $3}"
+  FAILS=$((FAILS + 1))
+}
+skip() { echo "SKIP $1 $2${3:+: $3}"; }
+
+unset DEEPGE_TOKEN DEEPGE_WAIT_LIMIT
+export DEEPGE_SITE=$BASE
+
+# the languages that can run here
+LANGS=()
+if command -v python3 > /dev/null 2>&1; then LANGS+=(python); else skip python all "python3 is not installed"; fi
+LANGS+=(shell)
+if command -v Rscript > /dev/null 2>&1 && Rscript -e 'quit(status = !all(vapply(c("httr2", "jsonlite"), requireNamespace, TRUE, quietly = TRUE)))' > /dev/null 2>&1; then
+  LANGS+=(r)
+else
+  skip r all "Rscript with httr2 and jsonlite is not installed"
+fi
+if command -v node > /dev/null 2>&1 && node -e 'process.exit(typeof fetch === "function" ? 0 : 1)' > /dev/null 2>&1; then
+  LANGS+=(js)
+else
+  skip js all "node with fetch is not installed"
+fi
+
+command_of() {
+  case $1 in
+    python) CMD=(python3 "$KIT/scripts/python/deepge.py") ;;
+    shell) CMD=(bash "$KIT/scripts/shell/deepge.sh") ;;
+    r) CMD=(Rscript "$KIT/scripts/r/deepge.R") ;;
+    js) CMD=(node "$KIT/scripts/javascript/deepge.mjs") ;;
+  esac
+}
+
+# run LANGUAGE CASE EXPECTED_EXIT ARGS...: the output is left in $WORK/out and $WORK/err; true when the exit code was the expected one
+run() {
+  local lang=$1 name=$2 want=$3 got
+  shift 3
+  command_of "$lang"
+  "${CMD[@]}" "$@" > "$WORK/out" 2> "$WORK/err" < /dev/null
+  got=$?
+  if [ "$got" = "$want" ]; then pass "$lang" "$name"; else fail "$lang" "$name" "exit $got, wanted $want"; fi
+  [ "$got" = "$want" ]
+}
+# said LANGUAGE CASE out|err PATTERN: a line of the output is as expected
+said() { if grep -q -- "$4" "$WORK/$3"; then pass "$1" "$2"; else fail "$1" "$2" "no line like $4 in $3"; fi; }
+# same LANGUAGE CASE FILE FILE: the same bytes
+same() { if cmp -s "$3" "$4"; then pass "$1" "$2"; else fail "$1" "$2" "not the same bytes"; fi; }
+# isjson LANGUAGE CASE JQ_CONDITION: the output is JSON and the condition holds
+isjson() { if jq -e "$3" "$WORK/out" > /dev/null 2>&1; then pass "$1" "$2"; else fail "$1" "$2" "the output is not the JSON expected"; fi; }
+# ends_with_papers LANGUAGE CASE FILE: the output ends with the papers to cite, as the site gave them (REFS holds them)
+ends_with_papers() {
+  tail -c "$(wc -c < "$WORK/refs")" "$WORK/$3" > "$WORK/tail"
+  same "$1" "$2" "$WORK/refs" "$WORK/tail"
+}
+# the papers of a route of the site, as the site gave them, with the closing newline the scripts add
+fetch_refs() {
+  curl -sS "$BASE/api/v1/$1" | jq -j "$2" > "$WORK/refs"
+  printf '\n' >> "$WORK/refs"
+}
+
+# a web server that can be run, and a request for it that is valid (found with a direct dry run: this checks and submits nothing)
+SERVER='' REQUEST=$WORK/request.json
+find_request() {
+  local id
+  for id in $(curl -sS "$BASE/api/v1/workflows" | jq -r '.web_servers[] | select(.submittable == true) | .id' | head -n 8); do
+    curl -sS "$BASE/api/v1/workflows/$id" | jq -c '.examples[0].inputs // empty' > "$REQUEST"
+    [ -s "$REQUEST" ] || continue
+    if [ "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d "{\"inputs\": $(cat "$REQUEST"), \"dry_run\": true}" "$BASE/api/v1/workflows/$id/jobs")" = 200 ]; then
+      SERVER=$id
+      return 0
+    fi
+  done
+  return 1
+}
+
+cases_cli() {
+  local l=$1 saved=$DEEPGE_SITE
+  run "$l" help 0 --help && said "$l" help_text out '^Usage: deepge <command>'
+  run "$l" help_short 0 -h
+  run "$l" help_of_a_command 0 check --help
+  run "$l" no_command 2
+  run "$l" unknown_command 2 frobnicate
+  run "$l" unknown_option 2 servers --bogus
+  run "$l" missing_argument 2 check
+  export DEEPGE_SITE=http://127.0.0.1:9
+  run "$l" unreachable 6 servers && said "$l" unreachable_words err '^Could not reach '
+  export DEEPGE_SITE=$saved
+}
+
+cases_read() {
+  local l=$1 id
+  id=$(curl -sS "$BASE/api/v1/workflows" | jq -r 'first(.web_servers[] | select(.submittable == true)) | .id')
+  run "$l" servers 0 servers && said "$l" servers_header out '^Web server  '
+  run "$l" servers_json 0 servers --json && isjson "$l" servers_json_is_json '.web_servers | length > 0'
+  same "$l" servers_json_as_sent <(
+    curl -sS "$BASE/api/v1/workflows"
+    echo
+  ) "$WORK/out"
+  run "$l" describe_unknown 6 describe NoSuchWebServerXyz
+  run "$l" status_unknown_job 6 status 00000000-0000-4000-8000-000000000000
+  run "$l" results_unknown_job 6 results 00000000-0000-4000-8000-000000000000
+  run "$l" cite_site 0 cite
+  run "$l" cite_unknown 6 cite NoSuchWebServerXyz
+  if [ -n "$id" ]; then
+    run "$l" describe 0 describe "$id" && isjson "$l" describe_is_json ".id == \"$id\""
+    same "$l" describe_as_sent <(
+      curl -sS "$BASE/api/v1/workflows/$id"
+      echo
+    ) "$WORK/out"
+    run "$l" cite_server 0 cite "$id"
+    fetch_refs "workflows/$id/citations" .reference_list
+    if [ "$(wc -c < "$WORK/refs")" -gt 1 ]; then ends_with_papers "$l" cite_server_papers_as_written out; fi
+  fi
+}
+
+cases_check() {
+  local l=$1
+  echo '{"no_such_input_xyz": 1}' > "$WORK/wrong.json"
+  run "$l" check_valid 0 check "$SERVER" "$REQUEST" && said "$l" check_says_nothing_was_submitted out 'Nothing was submitted'
+  run "$l" check_valid_json 0 check "$SERVER" "$REQUEST" --json && isjson "$l" check_json_is_the_answer '.valid == true'
+  run "$l" check_wrong 3 check "$SERVER" "$WORK/wrong.json" && said "$l" check_names_the_input err 'no_such_input_xyz'
+  run "$l" check_not_json 2 check "$SERVER" "$KIT/README.md"
+  run "$l" check_missing_file 2 check "$SERVER" "$WORK/no_such_file.json"
+  run "$l" submit_wrong 3 submit "$SERVER" "$WORK/wrong.json"
+}
+
+cases_job() {
+  local l=$1 job
+  run "$l" submit 0 submit "$SERVER" "$REQUEST" || return
+  job=$(sed -n 's/^job_id: //p' "$WORK/out" | head -n 1)
+  if [ -n "$job" ]; then pass "$l" submit_prints_the_job_id; else
+    fail "$l" submit_prints_the_job_id
+    return
+  fi
+  run "$l" wait 0 wait "$job"
+  run "$l" status 0 status "$job" && said "$l" status_says_done out ': succeeded$'
+  run "$l" status_wait 0 status "$job" --wait 1
+  fetch_refs "jobs/$job/results" .citations.reference_list
+  # A site that cannot hand out the files of a result (the local site of the DeepGE repository keeps them in a store that has no address) cannot try --download: those cases are skipped, and the rest run.
+  local file_url files_code=000
+  file_url=$(curl -sS "$BASE/api/v1/jobs/$job/results" | jq -r '.files[0].url // empty')
+  case $file_url in
+    /*) files_code=$(curl -sS -o /dev/null -w '%{http_code}' "$BASE$file_url") ;;
+    http*) files_code=$(curl -sS -o /dev/null -w '%{http_code}' "$file_url") ;;
+  esac
+  rm -rf "$WORK/files"
+  if [ "$files_code" = 200 ]; then
+    if run "$l" results_download 0 results "$job" --download "$WORK/files"; then
+      ends_with_papers "$l" results_end_with_the_papers_as_written out
+      if [ -n "$(ls -A "$WORK/files" 2> /dev/null)" ] && [ -z "$(find "$WORK/files" -name '.*.part')" ]; then pass "$l" results_files_written; else fail "$l" results_files_written; fi
+    fi
+    run "$l" results_download_again 2 results "$job" --download "$WORK/files"
+    run "$l" results_download_force 0 results "$job" --download "$WORK/files" --force
+  else
+    skip "$l" results_download "this site does not hand out the files of a result (it answers $files_code), so --download cannot be tried here"
+  fi
+  run "$l" results_json 0 results "$job" --json && isjson "$l" results_json_holds_the_papers '.citations.reference_list | length > 0'
+  run "$l" cite_job 0 cite --job "$job" && ends_with_papers "$l" cite_job_papers_as_written out
+  rm -rf "$WORK/run_files"
+  if [ "$files_code" = 200 ]; then
+    if run "$l" run 0 run "$SERVER" "$REQUEST" --download "$WORK/run_files"; then ends_with_papers "$l" run_ends_with_the_papers_as_written out; fi
+  else
+    if run "$l" run 0 run "$SERVER" "$REQUEST"; then ends_with_papers "$l" run_ends_with_the_papers_as_written out; fi
+  fi
+}
+
+# a site that runs with its own limit: checks are free, the limit is used up, and every language stops at once with exit code 4
+cases_limit() {
+  local code tries=0 start l n
+  for n in 1 2 3 4 5 6; do run "${LANGS[0]}" "limit_check_$n" 0 check "$SERVER" "$REQUEST"; done
+  code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d "{\"inputs\": $(cat "$REQUEST")}" "$BASE/api/v1/workflows/$SERVER/jobs")
+  if [ "$code" = 202 ]; then pass all checks_cost_nothing "after more checks than the limit allows jobs, a job is still taken"; else fail all checks_cost_nothing "a job was refused with HTTP $code"; fi
+  while [ "$code" = 202 ] && [ $tries -lt 20 ]; do
+    code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d "{\"inputs\": $(cat "$REQUEST")}" "$BASE/api/v1/workflows/$SERVER/jobs")
+    tries=$((tries + 1))
+  done
+  if [ "$code" = 429 ]; then pass all limit_used_up "the limit refused a job after $tries more"; else
+    fail all limit_used_up "HTTP $code"
+    return
+  fi
+  for l in "${LANGS[@]}"; do
+    start=$SECONDS
+    run "$l" limit_refusal 4 submit "$SERVER" "$REQUEST" && said "$l" limit_wait_is_told err 'Wait [0-9][0-9]* seconds\.'
+    if [ $((SECONDS - start)) -le 20 ]; then pass "$l" limit_refusal_at_once; else fail "$l" limit_refusal_at_once "took $((SECONDS - start)) seconds"; fi
+    run "$l" limit_refusal_json 4 submit "$SERVER" "$REQUEST" --json && isjson "$l" limit_refusal_json_is_the_answer '.error.code == "rate_limited"'
+  done
+}
+
+for l in "${LANGS[@]}"; do cases_cli "$l"; done
+for l in "${LANGS[@]}"; do cases_read "$l"; done
+
+if [ $SUBMIT = 1 ]; then
+  if find_request; then
+    for l in "${LANGS[@]}"; do cases_check "$l"; done
+    room=$(curl -sS "$BASE/api/v1/" | jq -r '[.limits.job_submissions[].count] | min // 0')
+    if [ "$room" -gt 20 ]; then
+      for l in "${LANGS[@]}"; do cases_job "$l"; done
+      skip all limit "this site allows too many jobs a minute to reach its limit; start the local site with its own limit to try it"
+    else
+      skip all jobs "the limit of this site is small; the job cases need a site with room: start the local site with RATE_LIMITS set high"
+      cases_limit
+    fi
+  else
+    skip all checks_and_jobs "no web server with a valid example was found"
+  fi
+else
+  skip all checks_and_jobs "the address is not this computer, so nothing is submitted (--really changes that; never use it on the public site)"
+fi
+
+echo "SUMMARY: ${#LANGS[@]} languages, $FAILS failed"
+[ "$FAILS" = 0 ]

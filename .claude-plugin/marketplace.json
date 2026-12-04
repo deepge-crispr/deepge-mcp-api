@@ -1,0 +1,14 @@
+{
+  "name": "deepge-crispr",
+  "description": "DeepGE web servers for CRISPR genome editing, for AI assistants",
+  "owner": {
+    "name": "DeepGE"
+  },
+  "plugins": [
+    {
+      "name": "deepge",
+      "source": "./",
+      "description": "Run DeepGE web servers through MCP and cite the papers they carry"
+    }
+  ]
+}

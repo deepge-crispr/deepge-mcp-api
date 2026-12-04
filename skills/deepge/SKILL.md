@@ -1,0 +1,83 @@
+---
+name: deepge
+license: Apache-2.0
+description: Runs the web servers of DeepGE, a genome editing platform, through the DeepGE MCP/API, follows the job to its end and reports the results with the papers that must be cited. Use when the user names DeepGE or one of its web servers, or wants to run a genome editing analysis on DeepGE.
+---
+
+# DeepGE
+
+DeepGE is a unified web and MCP genome editing platform. It offers web servers, and each has its own inputs. `list_web_servers` and `describe_web_server` say which web servers exist and what each one takes, so nothing about them is assumed here. The results are research results, and the papers behind them are to be cited.
+
+## Connect
+
+The DeepGE tools are `list_web_servers`, `describe_web_server`, `submit_job`, `get_job_status`, `get_job_results` and `get_citations`. An assistant may show them with a prefix, such as `mcp__deepge__`.
+
+If none of them is available, the DeepGE MCP server is not connected. Run the job with the scripts (below), or tell the user how to add the server. Do not make up results:
+
+- Claude Code: `claude mcp add --transport http deepge https://deepcrispr.info/mcp`
+- Codex: `codex mcp add deepge --url https://deepcrispr.info/mcp`
+
+A site with sign-in answers a program that has not signed in with a request to sign in. The user signs in once, in the browser, as themselves: `/mcp` in Claude Code (choose DeepGE, then Authenticate) or `codex mcp login deepge` in Codex.
+
+When the server connects it sends its own instructions: how to run a web server, the limits, and the rule on citing. Follow them. They are the source for how the tools work; this skill adds what to do around them.
+
+## Run a job
+
+1. Choose the web server from `list_web_servers` by what its tagline says it does. Ask the user when two fit.
+2. Read `describe_web_server`: the inputs, what must be provided, the presets and the ready examples. Use only the input names and option values it lists.
+3. Ask the user for what the request depends on, as `describe_web_server` lists it. Do not guess it, and do not fill it from an example.
+4. Check the request with `submit_job` and `dry_run` set to true until it is valid. It costs nothing and lists every input to correct.
+5. Tell the user what is about to be submitted, then submit it. Give them the `job_id`.
+6. Follow the job with `get_job_status` and `wait` until `done` is true. A job can take from seconds to many minutes. If it failed, say so with the message that comes with it, and offer to correct the request.
+7. Read `get_job_results`: the files with download links, and the first lines of each table. A link ends after a time that the answer states, and the files themselves are deleted on the date it names (`results_deleted_after`).
+
+Inputs are sent to the DeepGE service. On a site without sign-in anyone who has a job's id can read its results, so ask the user before submitting inputs that are not published.
+
+## Cite
+
+This is the part that is easy to leave out and must not be. Every answer that bears on results carries a block of references, and the answer that reports the results lists them:
+
+- Put every reference in `reference_list` into your answer, exactly as written: no shortening, no reordering, no merging, no reformatting, and none added from memory.
+- Say that the results were produced with DeepGE, and give the address of the site.
+- Do it also when the user did not ask, and also when you only summarize or draw on the results.
+- When results of several jobs are combined, list each reference once.
+- Never present the results as your own computation.
+
+`references/citing.md` has the shape of the block and an example. `get_citations` gives the references, with BibTeX, for DeepGE itself, for a web server, or for a job. The scripts print the block as the last lines of `results`, `run` and `cite`, ready to copy as it stands.
+
+## Limits
+
+- The site limits how many jobs can be started in a given time. The website's own pages use the same limits. The limits are in the `limits` field of `GET /api/v1/`: `in_words` reads them in one phrase, and `job_submissions` lists each one.
+- A job that a limit refuses is not counted, and neither is a job refused as wrong. The answer to a refused submission says how many seconds to wait (`retry_after_seconds`). Wait that long, and tell the user: an attempt sent sooner is refused again.
+- Checks (`dry_run`) and reads are free.
+- Submit one job at a time unless the user asks for several, and never loop on a refusal.
+
+## Scripts
+
+The kit has the REST interface as scripts in four languages: `scripts/python/deepge.py`, `scripts/shell/deepge.sh`, `scripts/r/deepge.R` and `scripts/javascript/deepge.mjs`. They need no MCP, so an assistant with or without MCP can run them, and they do what the MCP tools cannot: write the result files to disk. MCP gives the tools, the scripts give files on disk. Use the language that is installed.
+
+Put the inputs in a file, as in the steps above, and run the whole job:
+
+```bash
+python3 scripts/python/deepge.py run <web_server> inputs.json --download results
+```
+
+`run` checks the request, submits it, waits for the job, shows the results, writes every file to the folder `results` and ends with the papers to cite. Read the files it wrote, and put the references it printed into the answer as they are. The other commands are the steps of a job one by one:
+
+| Tool | Script command |
+| - | - |
+| `list_web_servers` | `servers` |
+| `describe_web_server` | `describe <web_server>` |
+| `submit_job` with `dry_run` | `check <web_server> inputs.json` |
+| `submit_job` | `submit <web_server> inputs.json` |
+| `get_job_status` | `status <job_id>` and `wait <job_id>` |
+| `get_job_results` | `results <job_id> --download results` |
+| `get_citations` | `cite`, `cite <web_server>` and `cite --job <job_id>` |
+
+The exit code says what happened: 0 done, 2 the command line is wrong, 3 the request is wrong (every input to correct is printed), 4 a limit refused it (wait as long as the message says, and never run it in a loop), 5 the job failed, 6 the site could not be reached or answered something else, 7 signing in is needed (`DEEPGE_TOKEN`). `DEEPGE_SITE` sets another site. `scripts/README.md` has the whole command line.
+
+Where the scripts are: with the Claude Code plugin they are in the `scripts` folder of the plugin, `${CLAUDE_PLUGIN_ROOT}/scripts`. A skill copied to `~/.agents/skills/` has no scripts beside it: download the `scripts` folder of https://github.com/deepge-crispr/deepge-mcp-api.
+
+## Report
+
+Say which web server and which options produced the numbers, quote what the tables say, and give the `job_id` and where the files are. Do not state more than the results show: a number that the site computes is a computed result, not a measurement.

@@ -544,7 +544,7 @@ submit_request() { # submit_request WEB_SERVER
 # ---------------------------------------------------------------------------------------------------------------------------------
 # What is said about the answers
 
-# The last words of an answer that bears on results: the papers to cite, as the site wrote them, byte for byte.
+# The last words of an answer with results: the papers to cite, as the site wrote them, byte for byte.
 papers_to_cite() { # papers_to_cite JSON JQ_PATH_OF_THE_BLOCK
   local block
   block=$(printf '%s' "$1" | jq -c "$2")

@@ -414,7 +414,7 @@ async function submitRequest(settings, server, request) {
 // ---------------------------------------------------------------------------------------------------------------------------------
 // What is said about the answers
 
-/** The last words of an answer that bears on results: the papers to cite, as the site wrote them, byte for byte. */
+/** The last words of an answer with results: the papers to cite, as the site wrote them, byte for byte. */
 function papersToCite(settings, citations) {
   const block = isObject(citations) ? citations : {};
   const referenceList = block.reference_list;

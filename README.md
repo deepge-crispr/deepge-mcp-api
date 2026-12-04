@@ -75,7 +75,7 @@ They end with the papers to cite. [`scripts/README.md`](scripts/README.md) has t
 
 ## Citing
 
-Every answer that bears on results carries the papers to cite, with an instruction to list them exactly as written and to say that the results were produced with DeepGE. An assistant that follows the instruction ends its answer with those references, and the scripts print them as their last lines. The skill makes that a standing rule, and [`skills/deepge/references/citing.md`](skills/deepge/references/citing.md) describes the block (`must_cite`, `reference_list`, `papers`, `sections`).
+Every answer with results carries the papers to cite, with an instruction to list them exactly as written and to say that the results were produced with DeepGE. An assistant that follows the instruction ends its answer with those references, and the scripts print them as their last lines. The skill makes that a standing rule, and [`skills/deepge/references/citing.md`](skills/deepge/references/citing.md) describes the block (`must_cite`, `reference_list`, `papers`, `sections`).
 
 Say that the results were produced with DeepGE, and cite the papers of the web servers and the options your job used.
 

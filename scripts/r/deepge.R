@@ -439,7 +439,7 @@ submit_request <- function(settings, server, request) {
 # The lines of a text, a last empty line included (strsplit leaves it out).
 split_lines <- function(text) strsplit(paste0(text, "\n"), "\n", fixed = TRUE)[[1]]
 
-# The last words of an answer that bears on results: the papers to cite, as the site wrote them, byte for byte.
+# The last words of an answer with results: the papers to cite, as the site wrote them, byte for byte.
 papers_to_cite <- function(settings, citations) {
   block <- if (is_object(citations)) citations else list()
   reference_list <- block[["reference_list"]]

@@ -35,7 +35,7 @@ Inputs are sent to the DeepGE service. On a site without sign-in anyone who has 
 
 ## Cite
 
-This is the part that is easy to leave out and must not be. Every answer that bears on results carries a block of references, and the answer that reports the results lists them:
+This is the part that is easy to leave out and must not be. Every answer with results carries a block of references, and the answer that reports the results lists them:
 
 - Put every reference in `reference_list` into your answer, exactly as written: no shortening, no reordering, no merging, no reformatting, and none added from memory.
 - Say that the results were produced with DeepGE, and give the address of the site.

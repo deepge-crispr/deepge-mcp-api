@@ -433,7 +433,7 @@ def submit_request(settings, server, request):
 
 
 def papers_to_cite(settings, citations):
-    """The last words of an answer that bears on results: the papers to cite, as the site wrote them, byte for byte."""
+    """The last words of an answer with results: the papers to cite, as the site wrote them, byte for byte."""
     citations = citations if isinstance(citations, dict) else {}
     reference_list = citations.get("reference_list")
     head = "The results were produced with DeepGE (%s)." % settings.site

@@ -1,6 +1,6 @@
 # Citing DeepGE results
 
-Every answer of the DeepGE MCP/API that bears on results carries the papers to cite, in a block that has the same shape everywhere: the answers of `describe_web_server`, `submit_job` (a check or a submission), `get_job_status` (once the job has results), `get_job_results` and `get_citations`.
+A block of the papers to cite comes with these answers, and has the same shape in all of them: `describe_web_server`, `submit_job` (a check or a submission), `get_job_status` (once the job has results), `get_job_results` and `get_citations`.
 
 ## What the block holds
 

@@ -8,7 +8,7 @@
     {
       "name": "deepge",
       "source": "./",
-      "description": "Run DeepGE web servers through MCP and cite the papers they carry"
+      "description": "Run DeepGE web servers through MCP, and cite the papers that come with every result"
     }
   ]
 }

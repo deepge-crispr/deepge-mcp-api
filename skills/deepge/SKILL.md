@@ -17,7 +17,7 @@ If none of them is available, the DeepGE MCP server is not connected. Run the jo
 - Claude Code: `claude mcp add --transport http deepge https://deepcrispr.info/mcp`
 - Codex: `codex mcp add deepge --url https://deepcrispr.info/mcp`
 
-A site with sign-in answers a program that has not signed in with a request to sign in. The user signs in once, in the browser, as themselves: `/mcp` in Claude Code (choose DeepGE, then Authenticate) or `codex mcp login deepge` in Codex.
+A site with sign-in answers a program that has not signed in with a request to sign in. The user signs in once, in the browser, as themselves: `claude mcp login deepge`, or `/mcp` in Claude Code where they choose DeepGE and follow the sign-in in the browser, or `codex mcp login deepge` in Codex.
 
 When the server connects it sends its own instructions: how to run a web server, the limits, and the rule on citing. Follow them. They are the source for how the tools work; this skill adds what to do around them.
 

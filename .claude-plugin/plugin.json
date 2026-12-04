@@ -2,7 +2,7 @@
   "name": "deepge",
   "displayName": "DeepGE",
   "version": "0.1.0",
-  "description": "Run the web servers of DeepGE, a genome editing platform, from Claude Code, and hand the papers to cite back with every result.",
+  "description": "Run the web servers of DeepGE, a genome editing platform, from Claude Code. Every result comes with the papers to cite.",
   "author": {
     "name": "DeepGE",
     "url": "https://deepcrispr.info"

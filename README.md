@@ -1,6 +1,6 @@
-# DeepGE MCP/API client kit
+# DeepGE MCP/API Client Kit
 
-What an AI assistant or a script needs to run the web servers of [DeepGE](https://deepcrispr.info), a unified web and MCP genome editing platform, through the site's MCP/API, and to hand the papers to cite back to the person who asked.
+The kit lets an AI assistant or a script run the web servers of [DeepGE](https://deepcrispr.info), a unified web and MCP genome editing platform, through the site's MCP/API. Every result carries the papers to cite, and they reach the person who asked for the job: an assistant lists them in its answer, and a script prints them as its last lines.
 
 The MCP/API belongs to the DeepGE site itself:
 
@@ -45,16 +45,18 @@ Any client that adds a remote MCP server by its address uses `https://deepcrispr
 
 ## A site with sign-in
 
-A DeepGE site that is only for verified people (an academic site, for example) gives a program access as the person who allows it. Use the address of that site in place of `https://deepcrispr.info`, and sign in once:
+While `https://deepcrispr.info` does not require logging in, a DeepGE site that is only for verified individuals (`https://edu.deepcrispr.info`, for example) requires logging in. Use the address of the site in place of `https://deepcrispr.info`, and sign in once:
 
-- Claude Code: `/mcp`, choose the server, then Authenticate (or `claude mcp login deepge`).
+- Claude Code: `claude mcp login deepge`, or run `/mcp` in a session, choose the server and follow the sign-in in your browser.
 - Codex: `codex mcp login deepge`.
 
 Your browser opens the site's sign-in, and then a page that asks whether the application may use DeepGE for you. The assistant acts as you: it sees your jobs, and the site's limits on jobs apply to it. Access ends after a time without use, which the MCP/API page of the site states, or when you are removed from the list of verified people.
 
+The scripts take the address in `DEEPGE_SITE` and an access token in `DEEPGE_TOKEN`, and on a site with sign-in they stop without a token. They do not sign in by themselves: a token comes from the same sign-in, which a program has to be built to complete, and the **Signing in** section of the site's MCP/API page says what that takes. If you have no token, run the job through Claude Code or Codex instead, which sign in for you.
+
 ## Scripts
 
-The REST interface of the site, `https://deepcrispr.info/api/v1`, needs no MCP. The [`scripts/`](scripts/) folder has a program for it in Python, shell, R and JavaScript. They have the same command line and say the same words. Each one runs a web server, follows the job and writes the result files to a folder. The site says which web servers exist, so list them, read what one takes, and run it:
+The REST interface of the site, `https://deepcrispr.info/api/v1`, needs no MCP. The [`scripts/`](scripts/) folder has a program for it in Python, shell, R and JavaScript. They have the same command line and say the same words. The scripts use `https://deepcrispr.info` unless `DEEPGE_SITE` names another site; [A site with sign-in](#a-site-with-sign-in) says what a site that asks for a sign-in needs. Each one runs a web server, follows the job and writes the result files to a folder. The site says which web servers exist, so list them, read what one takes, and run it:
 
 ```bash
 python3 scripts/python/deepge.py servers

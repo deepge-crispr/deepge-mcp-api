@@ -1,6 +1,6 @@
 # DeepGE MCP/API Client Kit
 
-The kit lets an AI assistant or a script run the web servers of [DeepGE](https://deepcrispr.info), a unified web and MCP genome editing platform, through the site's MCP/API. Every result carries the papers to cite, and they reach the person who asked for the job: an assistant lists them in its answer, and a script prints them as its last lines.
+The kit lets an AI assistant or a script run the web servers of [DeepGE](https://deepcrispr.info), a unified web and MCP genome editing platform, through the site's MCP/API. Every result carries the papers to cite: an assistant lists them in its answer, and a script prints them as its last lines.
 
 The MCP/API belongs to the DeepGE site itself:
 
@@ -47,8 +47,10 @@ Any client that adds a remote MCP server by its address uses `https://deepcrispr
 
 While `https://deepcrispr.info` does not require logging in, a DeepGE site that is only for verified individuals (`https://edu.deepcrispr.info`, for example) requires logging in. Use the address of the site in place of `https://deepcrispr.info`, and sign in once:
 
-- Claude Code: `claude mcp login deepge`, or run `/mcp` in a session, choose the server and follow the sign-in in your browser.
-- Codex: `codex mcp login deepge`.
+- Claude Code: `claude mcp add --transport http deepge <address of the site>/mcp`, then `claude mcp login deepge`.
+- Codex: `codex mcp add deepge --url <address of the site>/mcp`, then `codex mcp login deepge`.
+
+The commands add the server alone, because the Claude Code plugin always uses `https://deepcrispr.info`.
 
 Your browser opens the site's sign-in, and then a page that asks whether the application may use DeepGE for you. The assistant acts as you: it sees your jobs, and the site's limits on jobs apply to it. Access ends after a time without use, which the MCP/API page of the site states, or when you are removed from the list of verified people.
 

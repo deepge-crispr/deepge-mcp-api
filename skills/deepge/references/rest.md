@@ -16,7 +16,7 @@ The base address is the site's, followed by `/api/v1`, for example `https://deep
 SITE=https://deepcrispr.info/api/v1
 
 curl -s $SITE/workflows                         # the web servers
-curl -s $SITE/workflows/<web_server>            # its inputs, presets and ready examples
+curl -s $SITE/workflows/<web_server>            # what it takes, and the text the website shows about it
 
 curl -s -X POST $SITE/workflows/<web_server>/jobs \
   -H 'Content-Type: application/json' \
@@ -28,7 +28,7 @@ curl -s $SITE/jobs/<job_id>/results             # the files, the first lines of 
 curl -s $SITE/jobs/<job_id>/citations           # the papers to cite
 ```
 
-Use the inputs that the description of the web server lists, and the `examples` it gives as a starting point. The site says which web servers exist, so read the list and choose an `id` from it.
+Use the inputs that the description of the web server lists, and the `examples` it gives as a starting point. The site says which web servers exist, so read the list and choose an `id` from it. The same answer carries the text the website shows about the web server, each where the web server has it: `how_to_use` (the Overview panel of its page), `help` (the page "How to run this web server"), `more_information` (the notes under More information) and `about` (the page "About this web server").
 
 ## Answers
 

@@ -24,7 +24,7 @@ The site says which web servers exist and what each one takes, so ask it. In the
    deepge servers
    ```
 
-2. Read what it takes. The answer has its `inputs`, the `must_provide` list of the inputs a request has to give, its `presets`, and `examples` whose `inputs` are a place to start:
+2. Read what it takes. The answer has its `inputs`, the `must_provide` list of the inputs a request has to give, its `presets`, `examples` whose `inputs` are a place to start, and the text the website shows about the web server (`how_to_use`, `help`, `more_information` and `about`, each where the web server has it):
 
    ```bash
    deepge describe <web_server>
@@ -53,7 +53,7 @@ In R, the functions can be used after `source("r/deepge.R")`: `deepge_main(c("se
 | Command | What it does |
 | - | - |
 | `deepge servers` | Lists the web servers: the id to use in the other commands, whether a program can run it, and what it does. |
-| `deepge describe <web_server>` | Prints what the web server takes and gives, as JSON: its inputs, its presets and ready examples. |
+| `deepge describe <web_server>` | Prints what the web server takes and gives, as JSON: its inputs, its presets, ready examples and the text the website shows about it. |
 | `deepge check <web_server> <inputs.json>` | Checks a request without submitting it. It says the request is valid, or lists every input to correct. It costs nothing. |
 | `deepge submit <web_server> <inputs.json>` | Submits a job and prints its `job_id`. |
 | `deepge status <job_id> [--wait SECONDS]` | Shows where a job stands, once. With `--wait` the site holds its answer while the job is not done. |

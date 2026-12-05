@@ -22,7 +22,7 @@ Usage: deepge <command> [arguments] [options]
 
 Commands:
   servers                            List the web servers and what they do.
-  describe <web_server>              Show the inputs, presets and ready examples of a web server.
+  describe <web_server>              Show what a web server takes and the text the website shows about it.
   check <web_server> <inputs.json>   Check a request without submitting it. Nothing is counted.
   submit <web_server> <inputs.json>  Submit a job and print its job_id.
   status <job_id>                    Show where a job stands.
@@ -68,7 +68,8 @@ With --json, print the answer of the site as it came.`,
     options: ["--json"],
     min: 1,
     max: 1,
-    help: `Show what a web server takes and gives: its inputs and their options, its presets and ready examples, as the site describes them.
+    help: `Show what a web server takes and gives, as the site describes them: its inputs and their options, its presets,
+ready examples and the text the website shows about it.
 The answer is JSON, printed as the site sent it. --json prints the same.`,
   },
   check: {

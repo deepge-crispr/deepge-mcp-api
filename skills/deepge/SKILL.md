@@ -24,7 +24,7 @@ When the server connects it sends its own instructions: how to run a web server,
 ## Run a job
 
 1. Choose the web server from `list_web_servers` by what its tagline says it does. Ask the user when two fit.
-2. Read `describe_web_server`: the inputs, what must be provided, the presets and the ready examples. Use only the input names and option values it lists.
+2. Read `describe_web_server`. The inputs, what must be provided, the presets and the ready examples decide the request: use only the input names and option values it lists. `how_to_use`, `help`, `more_information` and `about` are the website's own words on the web server's choices and results, each where the web server has one. Read them before you explain a choice or a result, rather than from memory.
 3. Ask the user for what the request depends on, as `describe_web_server` lists it. Do not guess it, and do not fill it from an example.
 4. Check the request with `submit_job` and `dry_run` set to true until it is valid. It costs nothing and lists every input to correct.
 5. Tell the user what is about to be submitted, then submit it. Give them the `job_id`.

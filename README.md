@@ -66,7 +66,7 @@ python3 scripts/python/deepge.py describe <web_server>
 python3 scripts/python/deepge.py run <web_server> inputs.json --download results
 ```
 
-They end with the papers to cite. [`scripts/README.md`](scripts/README.md) has the commands, the exit codes and an example for each language, and `tests/run_scripts.sh` tries them against a site. The reference of the interface is the site's own Swagger page and the schema it is made from:
+They end with the papers to cite. Besides a job, they cover the three things a run often needs: a web server that shows a published screen answers at once with the table its search shows, which `--find`, `--sort-by`, `--offset` and `--limit` choose from; `--file INPUT=PATH` sends a file as a part of the request; and `status <job_id> --logs` shows what a job printed, whole or in pieces. [`scripts/README.md`](scripts/README.md) has the commands, the exit codes and an example for each language, and `tests/run_scripts.sh` tries them against a site. The reference of the interface is the site's own Swagger page and the schema it is made from:
 
 - `/api/v1/docs`
 - `/api/v1/openapi.json`
@@ -82,6 +82,8 @@ Say that the results were produced with DeepGE, and cite the papers of the web s
 ## Limits
 
 The site limits how many jobs can be started in a given time. The website's own pages use the same limits. A job that a limit refuses is not counted, and neither is a job refused as wrong. The limits are in the `limits` field of `GET /api/v1/`: `in_words` reads them in one phrase, and `job_submissions` lists each one. A refusal says how long to wait. Results are kept for about three months, and checking a request (`dry_run`) and reading are free.
+
+A request has a size as well, in `limits.request_bytes` of the same answer: at most 1 MB sent as JSON, and at most 32 MB in all for a request that carries files as parts, on `https://deepcrispr.info`. A file larger than the JSON size is sent through the REST interface, which takes the parts; the MCP endpoint carries JSON only.
 
 ## Contents
 

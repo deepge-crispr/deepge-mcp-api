@@ -75,6 +75,13 @@ else
   skip js all "node with fetch is not installed"
 fi
 
+# DEEPGE_TEST_ONLY="python r" tries only the languages named
+if [ -n "${DEEPGE_TEST_ONLY-}" ]; then
+  KEPT=()
+  for l in "${LANGS[@]}"; do case " $DEEPGE_TEST_ONLY " in *" $l "*) KEPT+=("$l") ;; esac; done
+  LANGS=("${KEPT[@]}")
+fi
+
 command_of() {
   case $1 in
     python) CMD=(python3 "$KIT/scripts/python/deepge.py") ;;
@@ -115,7 +122,7 @@ fetch_refs() {
 SERVER='' REQUEST=$WORK/request.json
 find_request() {
   local id
-  for id in $(curl -sS "$BASE/api/v1/workflows" | jq -r '.web_servers[] | select(.submittable == true) | .id' | head -n 8); do
+  for id in $(curl -sS "$BASE/api/v1/workflows" | jq -r '.web_servers[] | select(.submittable == true and .answers_at_once != true) | .id' | head -n 8); do
     curl -sS "$BASE/api/v1/workflows/$id" | jq -c '.examples[0].inputs // empty' > "$REQUEST"
     [ -s "$REQUEST" ] || continue
     if [ "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d "{\"inputs\": $(cat "$REQUEST"), \"dry_run\": true}" "$BASE/api/v1/workflows/$id/jobs")" = 200 ]; then
@@ -124,6 +131,28 @@ find_request() {
     fi
   done
   return 1
+}
+
+# a web server that shows published data and a search for it that finds rows (a read: nothing is submitted, no job is made)
+LOOKUP='' LOOKUP_REQUEST=$WORK/lookup.json LOOKUP_COLUMN=''
+find_lookup() {
+  local id
+  for id in $(curl -sS "$BASE/api/v1/workflows" | jq -r '.web_servers[] | select(.answers_at_once == true) | .id' | head -n 4); do
+    curl -sS "$BASE/api/v1/workflows/$id" | jq -c '.examples[0].inputs // empty' > "$LOOKUP_REQUEST"
+    [ -s "$LOOKUP_REQUEST" ] || continue
+    if [ "$(curl -sS -H 'Content-Type: application/json' -d "{\"inputs\": $(cat "$LOOKUP_REQUEST"), \"limit\": 2}" "$BASE/api/v1/workflows/$id/jobs" | jq -r '.table.rows | length')" = 2 ]; then
+      LOOKUP=$id
+      LOOKUP_COLUMN=$(curl -sS -H 'Content-Type: application/json' -d "{\"inputs\": $(cat "$LOOKUP_REQUEST"), \"limit\": 1}" "$BASE/api/v1/workflows/$id/jobs" | jq -r '.table.columns[0]')
+      return 0
+    fi
+  done
+  return 1
+}
+
+# the papers a search answers with, as the site gave them, with the closing newline the scripts add
+fetch_lookup_refs() {
+  curl -sS -H 'Content-Type: application/json' -d "{\"inputs\": $(cat "$LOOKUP_REQUEST"), \"limit\": 2}" "$BASE/api/v1/workflows/$LOOKUP/jobs" | jq -j '.citations.reference_list' > "$WORK/refs"
+  printf '\n' >> "$WORK/refs"
 }
 
 cases_cli() {
@@ -142,7 +171,7 @@ cases_cli() {
 
 cases_read() {
   local l=$1 id
-  id=$(curl -sS "$BASE/api/v1/workflows" | jq -r 'first(.web_servers[] | select(.submittable == true)) | .id')
+  id=$(curl -sS "$BASE/api/v1/workflows" | jq -r 'first(.web_servers[] | select(.submittable == true and .answers_at_once != true)) | .id')
   run "$l" servers 0 servers && said "$l" servers_header out '^Web server  '
   run "$l" servers_json 0 servers --json && isjson "$l" servers_json_is_json '.web_servers | length > 0'
   same "$l" servers_json_as_sent <(
@@ -175,6 +204,32 @@ cases_check() {
   run "$l" check_not_json 2 check "$SERVER" "$KIT/README.md"
   run "$l" check_missing_file 2 check "$SERVER" "$WORK/no_such_file.json"
   run "$l" submit_wrong 3 submit "$SERVER" "$WORK/wrong.json"
+  run "$l" rows_for_a_web_server_that_runs_jobs 3 submit "$SERVER" "$REQUEST" --limit 1
+}
+
+# the rows of a table: the rows asked for, put in order, found by their text, and a request that is refused
+cases_table() {
+  local l=$1 tab
+  tab=$(printf '\t')
+  fetch_lookup_refs
+  run "$l" table 0 submit "$LOOKUP" "$LOOKUP_REQUEST" --limit 2 && said "$l" table_says_which_rows out '^Rows 1 to 2 of [0-9][0-9]*\.'
+  said "$l" table_has_columns out "^[^$tab]*$tab[^$tab]*"
+  if [ "$(wc -c < "$WORK/refs")" -gt 1 ]; then ends_with_papers "$l" table_ends_with_the_papers_as_written out; fi
+  run "$l" table_json 0 submit "$LOOKUP" "$LOOKUP_REQUEST" --limit 2 --json && isjson "$l" table_json_is_the_answer '.answered_at_once == true and (.table.rows | length) == 2'
+  same "$l" table_json_as_sent <(
+    curl -sS -H 'Content-Type: application/json' -d "{\"inputs\": $(cat "$LOOKUP_REQUEST"), \"limit\": 2}" "$BASE/api/v1/workflows/$LOOKUP/jobs"
+    echo
+  ) "$WORK/out"
+  run "$l" table_offset 0 submit "$LOOKUP" "$LOOKUP_REQUEST" --limit 1 --offset 1 --json && isjson "$l" table_offset_is_asked '.table.offset == 1 and (.table.rows | length) == 1'
+  run "$l" table_sorted 0 submit "$LOOKUP" "$LOOKUP_REQUEST" --limit 1 --sort-by "$LOOKUP_COLUMN" --descending --json && isjson "$l" table_sorted_is_asked ".table.sorted_by == \"$LOOKUP_COLUMN\" and .table.descending == true"
+  run "$l" table_find_nothing 0 submit "$LOOKUP" "$LOOKUP_REQUEST" --find zzzqqqxxx --json && isjson "$l" table_find_nothing_is_none '.table.matching_rows == 0 and (.table.rows | length) == 0'
+  run "$l" table_wrong_column 3 submit "$LOOKUP" "$LOOKUP_REQUEST" --sort-by NoSuchColumnXyz && said "$l" table_wrong_column_is_named err 'NoSuchColumnXyz'
+  run "$l" table_limit_is_not_a_number 2 submit "$LOOKUP" "$LOOKUP_REQUEST" --limit abc
+  run "$l" table_descending_needs_a_column 2 submit "$LOOKUP" "$LOOKUP_REQUEST" --descending
+  run "$l" table_run 0 run "$LOOKUP" "$LOOKUP_REQUEST" --limit 1 && said "$l" table_run_says_which_rows out '^Rows 1 to 1 of [0-9][0-9]*\.'
+  if [ "$(wc -c < "$WORK/refs")" -gt 1 ]; then
+    run "$l" table_run_papers 0 run "$LOOKUP" "$LOOKUP_REQUEST" --limit 2 && ends_with_papers "$l" table_run_ends_with_the_papers_as_written out
+  fi
 }
 
 cases_job() {
@@ -188,6 +243,10 @@ cases_job() {
   run "$l" wait 0 wait "$job"
   run "$l" status 0 status "$job" && said "$l" status_says_done out ': succeeded$'
   run "$l" status_wait 0 status "$job" --wait 1
+  run "$l" status_logs 0 status "$job" --logs && said "$l" status_logs_are_headed out '^Log of the job'
+  run "$l" status_logs_json 0 status "$job" --tail 1 --json && isjson "$l" status_logs_json_holds_the_log '(.logs | length) == 1 and (.logs[0].lines_shown <= 1)'
+  run "$l" status_tail_and_offset 2 status "$job" --tail 1 --offset 0
+  run "$l" status_part_of_a_job_in_one_piece 3 status "$job" --part NoSuchPartXyz
   fetch_refs "jobs/$job/results" .citations.reference_list
   # A site that cannot hand out the files of a result (the local site of the DeepGE repository keeps them in a store that has no address) cannot try --download: those cases are skipped, and the rest run.
   local file_url files_code=000
@@ -217,6 +276,21 @@ cases_job() {
   fi
 }
 
+# a file sent as a part of the request, and a request that is too large for JSON (a read: dry runs only)
+cases_file() {
+  local l=$1 big
+  printf '>target\nACGTGACCTCGGGGAAGCTAACGTAGGTTT\n' > "$WORK/targets.fa"
+  printf '>target\nACGT\n' > "$WORK/targets.exe"
+  run "$l" file_check 0 check "$FILE_SERVER" "$FILE_REQUEST" --file "$FILE_INPUT=$WORK/targets.fa" && said "$l" file_check_says_nothing_was_submitted out 'Nothing was submitted'
+  run "$l" file_wrong_ending 3 check "$FILE_SERVER" "$FILE_REQUEST" --file "$FILE_INPUT=$WORK/targets.exe" && said "$l" file_wrong_ending_names_the_input err "$FILE_INPUT"
+  run "$l" file_missing 2 check "$FILE_SERVER" "$FILE_REQUEST" --file "$FILE_INPUT=$WORK/no_such_file.fa"
+  run "$l" file_without_an_input 2 check "$FILE_SERVER" "$FILE_REQUEST" --file "$WORK/targets.fa"
+  run "$l" file_named_twice 2 check "$FILE_SERVER" "$FILE_REQUEST" --file "$FILE_INPUT=$WORK/targets.fa" --file "$FILE_INPUT=$WORK/targets.fa"
+  big=$WORK/big.json
+  { printf '{"%s": "' "$FILE_TEXT_INPUT"; head -c 2200000 /dev/zero | tr '\0' 'A'; printf '"}'; } > "$big"
+  run "$l" request_too_large 3 check "$FILE_SERVER" "$big" && said "$l" request_too_large_says_so err '[Ll]arger'
+}
+
 # a site that runs with its own limit: checks are free, the limit is used up, and every language stops at once with exit code 4
 cases_limit() {
   local code tries=0 start l n
@@ -242,9 +316,37 @@ cases_limit() {
 for l in "${LANGS[@]}"; do cases_cli "$l"; done
 for l in "${LANGS[@]}"; do cases_read "$l"; done
 
+# a web server that takes a file, and the choices that show its file input
+FILE_SERVER='' FILE_INPUT='' FILE_TEXT_INPUT='' FILE_REQUEST=$WORK/file_request.json
+find_file_server() {
+  local id description
+  for id in $(curl -sS "$BASE/api/v1/workflows" | jq -r '.web_servers[] | select(.submittable == true and .answers_at_once != true) | .id'); do
+    description=$(curl -sS "$BASE/api/v1/workflows/$id")
+    FILE_INPUT=$(printf '%s' "$description" | jq -r 'first(.inputs[] | select(.type == "file" and .shown_when != null) | .name) // empty')
+    [ -n "$FILE_INPUT" ] || continue
+    FILE_TEXT_INPUT=$(printf '%s' "$description" | jq -r --arg file "$FILE_INPUT" '(.inputs[] | select(.name == $file) | .shown_when | keys[0]) as $mode | first(.inputs[] | select(.type == "long_text" and .shown_when != null and (.shown_when | has($mode))) | .name) // empty')
+    printf '%s' "$description" | jq -c --arg file "$FILE_INPUT" '(.inputs[] | select(.name == $file) | .shown_when) // {}' > "$FILE_REQUEST"
+    [ -n "$FILE_TEXT_INPUT" ] || continue
+    FILE_SERVER=$id
+    return 0
+  done
+  return 1
+}
+# a web server that shows published data: its searches are reads, so they run against any site
+if find_lookup; then
+  for l in "${LANGS[@]}"; do cases_table "$l"; done
+else
+  skip all table "no web server that shows published data was found"
+fi
+
 if [ $SUBMIT = 1 ]; then
   if find_request; then
     for l in "${LANGS[@]}"; do cases_check "$l"; done
+    if find_file_server; then
+      for l in "${LANGS[@]}"; do cases_file "$l"; done
+    else
+      skip all file "no web server with a file input was found"
+    fi
     room=$(curl -sS "$BASE/api/v1/" | jq -r '[.limits.job_submissions[].count] | min // 0')
     if [ "$room" -gt 20 ]; then
       for l in "${LANGS[@]}"; do cases_job "$l"; done

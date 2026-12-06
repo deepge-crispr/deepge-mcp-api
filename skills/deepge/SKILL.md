@@ -33,6 +33,14 @@ When the server connects it sends its own instructions: how to run a web server,
 
 Inputs are sent to the DeepGE service. On a site without sign-in anyone who has a job's id can read its results, so ask the user before submitting inputs that are not published.
 
+Five rules around those steps:
+
+- **A web server that answers at once.** Where `describe_web_server` says `answers_at_once`, the web server shows published data: `submit_job` answers with the table its search shows, and there is no `job_id` to follow and no `wait`. Choose the rows with `offset`, `limit`, `find`, `sort_by` and `descending`.
+- **Ask for the order.** `sort_by` puts every row the search found in order before `offset` and `limit` take any, so ask the site for the order rather than sorting the rows of one answer. An answer can hold part of the table: its `message` says which rows came, and `table.next_offset` where the rest starts.
+- **A file input takes what the file holds.** Give the text of the file, not its name or its path: read the file first, and send it as text or as `{"filename": ..., "content": ...}`. A file larger than the size of a request sent as JSON (`limits.request_bytes`) goes through the scripts' `--file`, which MCP has no part for.
+- **The status call gives the log.** `get_job_status` with `logs` also gives what the job printed, in any status, so a job that is still running shows the lines so far. `tail`, `offset` and `part` read a long log in pieces, one entry for each part of a job in several parts.
+- **An example is read like a job.** `describe_web_server` lists stored examples under `sample_outputs`; an `id` from that list goes to `get_job_status`, `get_job_results` and `get_citations` in place of a `job_id`. An example is kept permanently and has no deletion date.
+
 ## Cite
 
 This is the part that is easy to leave out and must not be. Every answer with results carries a block of references, and the answer that reports the results lists them:
@@ -62,19 +70,21 @@ Put the inputs in a file, as in the steps above, and run the whole job:
 python3 scripts/python/deepge.py run <web_server> inputs.json --download results
 ```
 
-`run` checks the request, submits it, waits for the job, shows the results, writes every file to the folder `results` and ends with the papers to cite. Read the files it wrote, and put the references it printed into the answer as they are. The other commands are the steps of a job one by one:
+`run` checks the request, submits it, waits for the job, shows the results, writes every file to the folder `results` and ends with the papers to cite. For a web server that answers at once it prints the table and ends there. Read the files it wrote, and put the references it printed into the answer as they are. The other commands are the steps of a job one by one:
 
 | Tool | Script command |
 | - | - |
 | `list_web_servers` | `servers` |
 | `describe_web_server` | `describe <web_server>` |
-| `submit_job` with `dry_run` | `check <web_server> inputs.json` |
-| `submit_job` | `submit <web_server> inputs.json` |
+| `submit_job` with `dry_run` | `check <web_server> inputs.json [--file INPUT=PATH]` |
+| `submit_job` | `submit <web_server> inputs.json [--file INPUT=PATH]` |
+| `submit_job` with `offset`, `limit`, `find`, `sort_by`, `descending` | `submit <web_server> inputs.json --sort-by COLUMN --descending --limit N --offset N --find TEXT` |
 | `get_job_status` | `status <job_id>` and `wait <job_id>` |
+| `get_job_status` with `logs`, `part`, `tail`, `offset` | `status <job_id> --logs --tail N` and `--part ID`, `--offset N` |
 | `get_job_results` | `results <job_id> --download results` |
 | `get_citations` | `cite`, `cite <web_server>` and `cite --job <job_id>` |
 
-The exit code says what happened: 0 done, 2 the command line is wrong, 3 the request is wrong (every input to correct is printed), 4 a limit refused it (wait as long as the message says, and never run it in a loop), 5 the job failed, 6 the site could not be reached or answered something else, 7 signing in is needed (`DEEPGE_TOKEN`). `DEEPGE_SITE` sets another site. `scripts/README.md` has the whole command line.
+The exit code says what happened: 0 done, 2 the command line is wrong, 3 the request is wrong or larger than the site takes (every input to correct is printed), 4 a limit refused it or several large files are being sent at once (wait as long as the message says, and never run it in a loop), 5 the job failed, 6 the site could not be reached or answered something else, 7 signing in is needed (`DEEPGE_TOKEN`). `DEEPGE_SITE` sets another site. `scripts/README.md` has the whole command line.
 
 Where the scripts are: with the Claude Code plugin they are in the `scripts` folder of the plugin, `${CLAUDE_PLUGIN_ROOT}/scripts`. A skill copied to `~/.agents/skills/` has no scripts beside it: download the `scripts` folder of https://github.com/deepge-crispr/deepge-mcp-api.
 

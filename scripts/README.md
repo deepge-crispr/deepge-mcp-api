@@ -54,19 +54,62 @@ In R, the functions can be used after `source("r/deepge.R")`: `deepge_main(c("se
 | - | - |
 | `deepge servers` | Lists the web servers: the id to use in the other commands, whether a program can run it, and what it does. |
 | `deepge describe <web_server>` | Prints what the web server takes and gives, as JSON: its inputs, its presets, ready examples and the text the website shows about it. |
-| `deepge check <web_server> <inputs.json>` | Checks a request without submitting it. It says the request is valid, or lists every input to correct. It costs nothing. |
-| `deepge submit <web_server> <inputs.json>` | Submits a job and prints its `job_id`. |
-| `deepge status <job_id> [--wait SECONDS]` | Shows where a job stands, once. With `--wait` the site holds its answer while the job is not done. |
+| `deepge check <web_server> <inputs.json> [--file INPUT=PATH]` | Checks a request without submitting it. It says the request is valid, or lists every input to correct. It costs nothing. |
+| `deepge submit <web_server> <inputs.json> [--file INPUT=PATH] [--offset N] [--limit N] [--find TEXT] [--sort-by COLUMN] [--descending]` | Submits a job and prints its `job_id`. For a web server that shows published data it prints the table its search shows, and makes no job. |
+| `deepge status <job_id> [--wait SECONDS] [--logs] [--part ID] [--tail N] [--offset N]` | Shows where a job stands, once. With `--wait` the site holds its answer while the job is not done. With `--logs` it also shows what the job printed. |
 | `deepge wait <job_id>` | Follows a job until it is done and prints its status each time it changes. |
 | `deepge results <job_id> [--download DIR] [--force]` | Shows the files of a job, the first lines of its tables and the papers to cite. With `--download` it writes every file to `DIR`. |
 | `deepge cite [<web_server> \| --job <job_id>]` | Prints the papers to cite: those of DeepGE itself when no argument is given, of a web server, or of a job. |
-| `deepge run <web_server> <inputs.json> [--download DIR] [--force]` | Checks, submits, waits, shows the results and prints the papers to cite, in one go. |
+| `deepge run <web_server> <inputs.json> [--file INPUT=PATH] [--offset N] [--limit N] [--find TEXT] [--sort-by COLUMN] [--descending] [--download DIR] [--force]` | Checks, submits, waits, shows the results and prints the papers to cite, in one go. For a web server that shows published data it prints the table and ends there. |
 
 `--help` shows the commands, and `deepge <command> --help` shows one command. With `--json` a command prints the answer of the site as it came, instead of a summary. `describe` always prints it that way.
+
+An example of a web server is read like a job: `describe` lists the stored examples under `sample_outputs`, and an `id` from that list goes to `status`, `results` and `cite --job` in place of a `job_id`. An example is kept permanently, so it is always done and has no deletion date.
 
 ## The inputs file
 
 `inputs.json` holds the inputs of the web server as a JSON object. `describe` lists the names of the inputs and their options, and gives ready examples. The file may instead hold a whole request, `{"inputs": {...}, "preset": "name"}`, where `"preset"` is optional. The text of the file goes to the site as it is, so a number is sent as it was written. Do not put `"dry_run"` in the file: `check` never submits, and `submit` always does.
+
+The value of an input that takes a file is what the file holds: its text, never its name or its path. `--file` sends the file itself instead; see [Sending a file](#sending-a-file).
+
+## A web server that shows published data
+
+Some web servers show a published screen rather than running a model: `servers` lists them as runnable, and `describe` marks them `answers_at_once`. `submit` and `run` answer at once with the table the search shows, and make no job, so there is nothing to follow and nothing is counted.
+
+- `--find TEXT` keeps the rows that hold `TEXT` in any cell, capitals not mattering.
+- `--sort-by COLUMN` puts the table in order of one of its columns, and `--descending` runs from the highest or last. The order is over every row the search found, before any rows are taken, so ask the site for the order instead of sorting the rows of one answer.
+- `--offset N` starts at row `N`, counted from 0, and `--limit N` gives at most `N` rows: 100 unless asked, at most 10000.
+- An answer can hold part of the table, both for `--limit` and because the text of an answer is held to a size. `Rows A to B of N.` says which rows came, and the line after it gives the `--offset` to ask again with.
+- Then comes the sentence the page says of the search (`Found 20 results`, or why there is none), the columns and the rows, tab-separated, and the papers to cite. `--json` prints the answer as the site sent it.
+
+```bash
+deepge submit <web_server> inputs.json --sort-by "<column>" --descending --limit 20
+```
+
+## What the job printed
+
+`status <job_id> --logs` shows what the job printed after the status, in any status: a job that is still running shows the lines so far, and a job that has finished shows what was stored.
+
+- `--tail N` shows only the last N lines, `--offset N` starts at line `N`, counted from 0, and `--part ID` shows the log of one part of a job in several parts. `describe` is not needed for the parts: the status lists them.
+- Any of those three shows the log on its own, with or without `--logs`. `--tail` and `--offset` do not go together.
+- A job in several parts has one log for each part, each under its own `Log of ...` line.
+- A log that is not shown whole ends with the `--offset` to ask again with, and with `--part` where the log belongs to one part.
+
+```bash
+deepge status <job_id> --logs --tail 50
+```
+
+## Sending a file
+
+`--file INPUT=PATH` on `check`, `submit` and `run` sends the file `PATH` as the value of the file input `INPUT`, as a part of a `multipart/form-data` request in which the part `request` holds the JSON. Give it once for each file input, and name an input that takes a file: `describe` says which do.
+
+- Without `--file`, the value of a file input in `inputs.json` is the text of the file, as text or as `{"filename": "<name>", "content": "<the text the file holds>"}`. The site refuses a one-line value that ends as a file name does, because it would be run as if it were the file.
+- The sizes are the site's own: a request sent as JSON is at most 1 MB, and a request that carries files at most 32 MB in all on `https://deepcrispr.info`. `GET <site>/api/v1/` gives both in `limits.request_bytes`.
+- A file that cannot be read ends the command with 2, before anything is sent.
+
+```bash
+deepge run <web_server> inputs.json --file fasta_file=targets.fa --download results
+```
 
 ## Files written by `--download`
 
@@ -103,8 +146,8 @@ A redirect is not followed, because it would carry the request and the token to 
 | - | - |
 | 0 | Done. |
 | 2 | The command line is wrong, or a file or a variable it names is not usable. |
-| 3 | The site refused the request as wrong. Each input to correct is printed, with its options where there are some. Nothing was submitted. |
-| 4 | A limit refused the request. The message of the site and the wait are printed. The script does not wait and try again. |
+| 3 | The site refused the request as wrong. Each input to correct is printed, with its options where there are some. A request that is larger than the site takes, or that holds a value the site cannot read, is printed with the site's own sentence. Nothing was submitted. |
+| 4 | A limit refused the request, or several large files are being sent to the site at once. The message of the site and the wait are printed. The script does not wait and try again. |
 | 5 | The job failed. The last messages of the job are printed where the site gives them. |
 | 6 | The site could not be reached, or answered something the API does not give. The HTTP status and the message of the site are printed. A job that was followed for too long ends with 6 as well. |
 | 7 | Signing in is needed. Set `DEEPGE_TOKEN`. |
@@ -119,4 +162,4 @@ The skill of the kit ([`../skills/deepge/SKILL.md`](../skills/deepge/SKILL.md)) 
 
 ## Trying the scripts
 
-`tests/run_scripts.sh <site address>` runs a compact set of cases for every language that is installed, and prints one PASS, FAIL or SKIP line for each. It submits jobs only to an address on your own computer, such as the local site of the DeepGE repository. It reads from any other address and skips the rest. `--really` lets it submit to another address: never use it on the public site, whose jobs are real work for real people.
+`tests/run_scripts.sh <site address>` runs a compact set of cases for every language that is installed, and prints one PASS, FAIL or SKIP line for each. `DEEPGE_TEST_ONLY="python r"` tries only the languages named. It submits jobs only to an address on your own computer, such as the local site of the DeepGE repository. It reads from any other address and skips the rest. `--really` lets it submit to another address: never use it on the public site, whose jobs are real work for real people.

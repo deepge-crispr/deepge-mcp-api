@@ -31,8 +31,8 @@ Commands:
   servers                            List the web servers and what they do.
   describe <web_server>              Show what a web server takes and the text the website shows about it.
   check <web_server> <inputs.json>   Check a request without submitting it. Nothing is counted.
-  submit <web_server> <inputs.json>  Submit a job and print its job_id.
-  status <job_id>                    Show where a job stands.
+  submit <web_server> <inputs.json>  Submit a job, or get the table of a web server that shows published data.
+  status <job_id>                    Show where a job stands, and with --logs what it printed.
   wait <job_id>                      Follow a job until it is done.
   results <job_id>                   Show the files of a job, the first lines of its tables and the papers to cite.
   cite [<web_server>]                Show the papers to cite (those of DeepGE itself when no web server is given).
@@ -52,8 +52,8 @@ A command that shows results ends with the papers to cite. List them exactly as 
 Exit codes:
   0  done
   2  the command line is wrong
-  3  the site refused the request as wrong; nothing was submitted
-  4  a limit refused the request; wait as long as the message says, then try again
+  3  the site refused the request as wrong or too large; nothing was submitted
+  4  the site asked for a wait: a limit, or several large files at once; wait as long as the message says, then try again
   5  the job failed
   6  the site could not be reached, or answered something else
   7  signing in is needed
@@ -62,6 +62,15 @@ Exit codes:
 INPUTS_FILE = """<inputs.json> holds the inputs of the web server as a JSON object, for example {"<input>": "<value>"}: "describe" lists the inputs and
 gives ready examples. It may instead hold a whole request, {"inputs": {...}, "preset": "name"}, where "preset" is optional. Do not put "dry_run"
 in the file."""
+
+FILE_OPTION = """--file INPUT=PATH sends the file PATH as the value of the file input INPUT, as a part of the request, up to the size the site takes.
+Give it once for each file input. Without it, the value of a file input in <inputs.json> is what the file holds: its text, never its name
+or its path. A request sent as JSON is held to a smaller size, so a large file goes with --file."""
+
+TABLE_OPTIONS = """A web server that shows published data answers at once with the table its search shows, and no job is run. --find TEXT keeps the rows
+that hold TEXT, --sort-by COLUMN puts every row the search found in order of that column before any rows are taken (--descending: from
+the highest), --offset N starts at row N (counted from 0) and --limit N gives at most N rows (100 unless asked, at most 10000). The
+answer says which rows it holds and the --offset to ask again with."""
 
 COMMANDS = {
     "servers": {
@@ -82,33 +91,44 @@ ready examples and the text the website shows about it.
 The answer is JSON, printed as the site sent it. --json prints the same.""",
     },
     "check": {
-        "usage": "deepge check <web_server> <inputs.json> [--json]",
-        "options": ["--json"],
+        "usage": "deepge check <web_server> <inputs.json> [--file INPUT=PATH] [--json]",
+        "options": ["--json", "--file"],
         "min": 2, "max": 2,
         "help": """Check a request without submitting it. It says that the request is valid, or lists every input to correct. Nothing is submitted
 and nothing is counted.
 
 """ + INPUTS_FILE + """
 
+""" + FILE_OPTION + """
+
 With --json, print the answer of the site as it came.""",
     },
     "submit": {
-        "usage": "deepge submit <web_server> <inputs.json> [--json]",
-        "options": ["--json"],
+        "usage": "deepge submit <web_server> <inputs.json> [--file INPUT=PATH] [--offset N] [--limit N] [--find TEXT] [--sort-by COLUMN] [--descending] [--json]",
+        "options": ["--json", "--file", "--offset", "--limit", "--find", "--sort-by", "--descending"],
         "min": 2, "max": 2,
         "help": """Submit a job and print its job_id. A request that is wrong is refused with every input to correct, and costs nothing. Follow
 the job with "wait" or "status".
 
 """ + INPUTS_FILE + """
 
+""" + FILE_OPTION + """
+
+""" + TABLE_OPTIONS + """
+
 With --json, print the answer of the site as it came.""",
     },
     "status": {
-        "usage": "deepge status <job_id> [--wait SECONDS] [--json]",
-        "options": ["--json", "--wait"],
+        "usage": "deepge status <job_id> [--wait SECONDS] [--logs] [--part ID] [--tail N] [--offset N] [--json]",
+        "options": ["--json", "--wait", "--logs", "--part", "--tail", "--offset"],
         "min": 1, "max": 1,
         "help": """Show where a job stands, once. With --wait, the site holds its answer for up to SECONDS while the job is not done. The exit
-code is 5 when the job failed.
+code is 5 when the job failed. A job_id may also be the id of an example of a web server, which "describe" lists under sample_outputs.
+
+--logs also shows what the job printed, in any status: a job that is still running shows the lines so far. --tail N shows only the last N
+lines, --offset N starts at line N (counted from 0), and --part ID shows the log of one part of a job in several parts. A log that is not
+shown whole says the --offset to ask again with. Any of the three shows the log, with or without --logs; --tail and --offset do not go
+together.
 
 With --json, print the answer of the site as it came.""",
     },
@@ -141,19 +161,24 @@ options of the job add). List them exactly as written.
 With --json, print the answer of the site as it came.""",
     },
     "run": {
-        "usage": "deepge run <web_server> <inputs.json> [--download DIR] [--force] [--json]",
-        "options": ["--json", "--download", "--force"],
+        "usage": "deepge run <web_server> <inputs.json> [--file INPUT=PATH] [--offset N] [--limit N] [--find TEXT] [--sort-by COLUMN] [--descending] [--download DIR] [--force] [--json]",
+        "options": ["--json", "--download", "--force", "--file", "--offset", "--limit", "--find", "--sort-by", "--descending"],
         "min": 2, "max": 2,
         "help": """Check the request, submit it, wait for the job and show the results, ending with the papers to cite. It stops at the first step
 that fails, with the exit code of that step.
 
 """ + INPUTS_FILE + """
 
+""" + FILE_OPTION + """
+
+""" + TABLE_OPTIONS + """ Such a web server has no job to follow: the table is shown at once and "run" ends there.
+
 With --json, the steps are told on stderr and the results are printed as the site sent them.""",
     },
 }
-VALUE_OPTIONS = ("--wait", "--download", "--job")
-ALL_OPTIONS = ("--json", "--force", "--wait", "--download", "--job")
+VALUE_OPTIONS = ("--wait", "--download", "--job", "--file", "--offset", "--limit", "--find", "--sort-by", "--part", "--tail")
+ALL_OPTIONS = ("--json", "--force", "--logs", "--descending") + VALUE_OPTIONS
+REPEATED_OPTIONS = ("--file",)
 
 VALID = "The request is valid. Nothing was submitted and nothing was counted."
 
@@ -222,7 +247,10 @@ def parse_command_line(argv):
                     value, i = rest[i], i + 1
                 if value == "":
                     die(2, "%s needs a value." % name)
-                options[name] = value
+                if name in REPEATED_OPTIONS:
+                    options.setdefault(name, []).append(value)
+                else:
+                    options[name] = value
             else:
                 if equals:
                     die(2, "%s takes no value." % name)
@@ -235,6 +263,21 @@ def parse_command_line(argv):
         die(2, "--wait takes a number of seconds.")
     if command == "cite" and "--job" in options and arguments:
         die(2, "Give a web server or --job, not both.")
+    for name in ("--offset", "--limit", "--tail"):
+        if name in options and not re.fullmatch(r"[0-9]+", options[name]):
+            die(2, "%s takes a whole number." % name)
+    if "--tail" in options and "--offset" in options:
+        die(2, "Give --tail or --offset, not both.")
+    if "--descending" in options and "--sort-by" not in options:
+        die(2, "--descending goes with --sort-by.")
+    named = []
+    for given in options.get("--file", []):
+        name, equals, path = given.partition("=")
+        if not (re.fullmatch(r"[A-Za-z0-9_]+", name) and equals and path):
+            die(2, "--file takes INPUT=PATH: the name of the input that takes a file, and the file to send for it.")
+        if name in named:
+            die(2, "--file names the input '%s' more than once." % name)
+        named.append(name)
     if len(arguments) < spec["min"]:
         die(2, "Missing argument. Usage: %s" % spec["usage"])
     if len(arguments) > spec["max"]:
@@ -280,13 +323,13 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 OPENER = urllib.request.build_opener(NoRedirect)
 
 
-def fetch(settings, method, url, body=None, token=None):
+def fetch(settings, method, url, body=None, token=None, content_type="application/json"):
     """One request. The answer is (status, bytes); a site that cannot be reached ends the program."""
     headers = {"Accept": "application/json", "User-Agent": CLIENT}
     if token:
         headers["Authorization"] = "Bearer " + token
     if body is not None:
-        headers["Content-Type"] = "application/json"
+        headers["Content-Type"] = content_type
     request = urllib.request.Request(url, data=body, method=method, headers=headers)
     try:
         try:
@@ -339,10 +382,12 @@ def refuse(settings, status, answer, data):
         else:
             lines.append("Set DEEPGE_TOKEN to an access token for %s." % settings.site)
         die(7, "\n".join(lines))
-    if status == 429:
+    if status == 429 or (status == 503 and whole_number(error.get("retry_after_seconds"))):
         wait = whole_number(error.get("retry_after_seconds"))
         advice = "Wait %s seconds." % wait if wait else "Wait before trying again."
         die(4, (message or "A limit refused the request.") + "\n" + advice + " This program does not retry by itself.")
+    if status in (400, 413) and message:
+        die(3, message)
     if status == 422 and code == "invalid_inputs":
         lines = [message] if message else []
         problems = error.get("problems")
@@ -362,12 +407,12 @@ def refuse(settings, status, answer, data):
     die(6, "The site answered HTTP %d: %s" % (status, message) if message else "The site answered HTTP %d." % status)
 
 
-def call(settings, method, path, body=None, expect=200):
+def call(settings, method, path, body=None, expect=(200,), content_type="application/json"):
     """One request to the REST interface. The answer is (object, bytes); a refusal ends the program with its exit code."""
-    status, data = fetch(settings, method, settings.site + "/api/v1/" + path, body, settings.token)
+    status, data = fetch(settings, method, settings.site + "/api/v1/" + path, body, settings.token, content_type)
     answer = as_object(data)
     if 200 <= status < 300:
-        if answer is None or status != expect:
+        if answer is None or status not in expect:
             not_the_api(settings, status)
         return answer, data
     refuse(settings, status, answer, data)
@@ -407,24 +452,74 @@ def read_request(path):
     return text.rstrip(), isinstance(value.get("inputs"), dict) and set(value) <= {"inputs", "preset"}
 
 
-def request_body(request, dry_run):
-    text, whole = request
-    if whole:
-        return (text[:-1].rstrip() + ',"dry_run":true}' if dry_run else text).encode("utf-8")
-    return ('{"inputs":' + text + (',"dry_run":true}' if dry_run else "}")).encode("utf-8")
+def read_files(options):
+    """The files to send as parts of the request, as (input, name, bytes), each read whole; one that cannot be read ends the program."""
+    files = []
+    for spec in options.get("--file", []):
+        name, _, path = spec.partition("=")
+        try:
+            with open(path, "rb") as handle:
+                files.append((name, os.path.basename(path), handle.read()))
+        except OSError:
+            die(2, "The file %s cannot be read." % path)
+    return files
+
+
+def rows_asked(options):
+    """The fields of a request that choose the rows of a table, as pieces of JSON text."""
+    pieces = []
+    for option, field in (("--offset", "offset"), ("--limit", "limit")):
+        if option in options:
+            pieces.append('"%s":%d' % (field, int(options[option])))
+    if "--find" in options:
+        pieces.append('"find":' + json.dumps(options["--find"], ensure_ascii=False))
+    if "--sort-by" in options:
+        pieces.append('"sort_by":' + json.dumps(options["--sort-by"], ensure_ascii=False))
+    if "--descending" in options:
+        pieces.append('"descending":true')
+    return pieces
+
+
+def request_of(path, options):
+    """What is sent for a request: the text of its file, the rows asked for and the files to send."""
+    text, whole = read_request(path)
+    return {"text": text, "whole": whole, "rows": rows_asked(options), "files": read_files(options)}
+
+
+def request_content(request, dry_run):
+    """The body of a request and its content type: JSON, or a multipart body when there are files to send."""
+    pieces = request["rows"] + (['"dry_run":true'] if dry_run else [])
+    text = request["text"]
+    if request["whole"]:
+        text = text[:-1].rstrip() + "," + ",".join(pieces) + "}" if pieces else text
+    else:
+        text = '{"inputs":' + text + ("," + ",".join(pieces) if pieces else "") + "}"
+    body = text.encode("utf-8")
+    if not request["files"]:
+        return body, "application/json"
+    boundary = "deepge-" + os.urandom(12).hex()
+    chunks = [("--%s\r\nContent-Disposition: form-data; name=\"request\"\r\nContent-Type: application/json\r\n\r\n" % boundary).encode(), body, b"\r\n"]
+    for name, filename, data in request["files"]:
+        filename = re.sub(r'[\r\n"]', "_", filename)
+        chunks += [("--%s\r\nContent-Disposition: form-data; name=\"%s\"; filename=\"%s\"\r\nContent-Type: application/octet-stream\r\n\r\n" % (boundary, name, filename)).encode("utf-8"), data, b"\r\n"]
+    chunks.append(("--%s--\r\n" % boundary).encode())
+    return b"".join(chunks), "multipart/form-data; boundary=" + boundary
 
 
 def check_request(settings, server, request):
     """A dry run of the request: its answer when it is valid; a request that is not valid ends the program with 3 and every input to correct."""
-    answer, data = call(settings, "POST", "workflows/" + segment(server) + "/jobs", request_body(request, True))
+    body, content_type = request_content(request, True)
+    answer, data = call(settings, "POST", "workflows/" + segment(server) + "/jobs", body, content_type=content_type)
     if answer.get("valid") is not True or answer.get("dry_run") is not True:
         not_the_api(settings, 200)
     return answer, data
 
 
 def submit_request(settings, server, request):
-    answer, data = call(settings, "POST", "workflows/" + segment(server) + "/jobs", request_body(request, False), expect=202)
-    if not text_of(answer.get("job_id")):
+    """The answer to a submission: a job that was submitted (with its job_id), or the table of a web server that shows published data."""
+    body, content_type = request_content(request, False)
+    answer, data = call(settings, "POST", "workflows/" + segment(server) + "/jobs", body, expect=(200, 202), content_type=content_type)
+    if not text_of(answer.get("job_id")) and not (answer.get("answered_at_once") is True and isinstance(answer.get("table"), dict)):
         not_the_api(settings, 202)
     return answer, data
 
@@ -502,6 +597,58 @@ def results_text(answer, files):
             text += "".join("  %s\n" % line for line in preview["text"].split("\n"))
             if preview.get("truncated") is True:
                 text += "  The table goes on.\n"
+    return text
+
+
+def table_cell(value):
+    """A value of a table as one cell of a line of text."""
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(int(value)) if float(value).is_integer() and abs(value) < 1e15 else repr(value)
+    return re.sub(r"[\t\r\n]+", " ", str(value))
+
+
+def table_text(answer):
+    """The table of a web server that shows published data: which rows it holds, the sentence the page says of the search, then the rows."""
+    table = answer.get("table") if isinstance(answer.get("table"), dict) else {}
+    rows = [row for row in table.get("rows") if isinstance(row, list)] if isinstance(table.get("rows"), list) else []
+    offset, next_offset = whole_number(table.get("offset")), whole_number(table.get("next_offset"))
+    total = whole_number(table.get("matching_rows", table.get("total_rows")))
+    text = ""
+    if rows and offset is not None and next_offset is not None and total is not None:
+        text += "Rows %d to %d of %s.\n" % (int(offset) + 1, int(next_offset), total)
+    if table.get("more") is True and next_offset is not None:
+        text += "The table goes on: ask again with --offset %s for the next rows.\n" % next_offset
+    if text_of(answer.get("note")):
+        text += answer["note"] + "\n"
+    columns = table.get("columns") if isinstance(table.get("columns"), list) else []
+    if columns:
+        text += "\n" + "\t".join(table_cell(column) for column in columns) + "\n"
+    return text + "".join("\t".join(table_cell(value) for value in row) + "\n" for row in rows)
+
+
+def logs_text(answer):
+    """What a job printed, as the status answer holds it: one log for a job, one for each part of a job in several parts."""
+    text = ""
+    for entry in answer.get("logs") if isinstance(answer.get("logs"), list) else []:
+        if not isinstance(entry, dict):
+            continue
+        part = text_of(entry.get("part"))
+        whose = "%s (%s)" % (text_of(entry.get("title")) or part, text_of(entry.get("status"))) if part else "the job"
+        offset, shown, total = whole_number(entry.get("offset")), whole_number(entry.get("lines_shown")), whole_number(entry.get("total_lines"))
+        if offset is not None and shown is not None and total is not None and int(shown) > 0:
+            where = ", lines %d to %d of %s" % (int(offset) + 1, int(offset) + int(shown), total)
+        else:
+            where = ", no lines yet" if total in (None, "0") else ""
+        text += "\nLog of %s%s:\n" % (whose, where)
+        lines = text_of(entry.get("text")).rstrip("\n")
+        text += lines + "\n" if lines else ""
+        next_offset = whole_number(entry.get("next_offset"))
+        if entry.get("more") is True and next_offset is not None:
+            text += "The log goes on: ask again with %s--offset %s.\n" % ("--part %s " % part if part else "", next_offset)
     return text
 
 
@@ -607,7 +754,7 @@ def command_describe(settings, arguments, options):
 
 
 def command_check(settings, arguments, options):
-    answer, data = check_request(settings, arguments[0], read_request(arguments[1]))
+    answer, data = check_request(settings, arguments[0], request_of(arguments[1], options))
     if settings.json:
         say_raw(data)
     else:
@@ -623,18 +770,38 @@ def tell_submitted(settings, answer, data, stream):
         say("job_id: %s\n%s" % (answer["job_id"], message + "\n" if message else ""), stream)
 
 
-def command_submit(settings, arguments, options):
-    answer, data = submit_request(settings, arguments[0], read_request(arguments[1]))
-    tell_submitted(settings, answer, data, sys.stdout)
-    return 0
-
-
-def command_status(settings, arguments, options):
-    answer, data = call(settings, "GET", job_path(arguments[0], "?wait=" + options["--wait"] if "--wait" in options else ""))
+def tell_table(settings, answer, data):
+    """The answer of a web server that shows published data: the table, and last of all the papers to cite."""
     if settings.json:
         say_raw(data)
     else:
-        say(status_text(answer))
+        say(table_text(answer) + "\n")
+        papers_to_cite(settings, answer.get("citations"))
+
+
+def command_submit(settings, arguments, options):
+    answer, data = submit_request(settings, arguments[0], request_of(arguments[1], options))
+    if answer.get("answered_at_once") is True:
+        tell_table(settings, answer, data)
+    else:
+        tell_submitted(settings, answer, data, sys.stdout)
+    return 0
+
+
+def status_query(options):
+    """The query of a status request: how long to hold the answer, and which part of the log to give."""
+    pieces = ["wait=" + options["--wait"]] if "--wait" in options else []
+    pieces += ["logs=true"] if "--logs" in options else []
+    pieces += ["%s=%s" % (field, segment(options[option])) for option, field in (("--part", "part"), ("--tail", "tail"), ("--offset", "offset")) if option in options]
+    return "?" + "&".join(pieces) if pieces else ""
+
+
+def command_status(settings, arguments, options):
+    answer, data = call(settings, "GET", job_path(arguments[0], status_query(options)))
+    if settings.json:
+        say_raw(data)
+    else:
+        say(status_text(answer) + logs_text(answer))
     return 5 if answer.get("status") == "failed" else 0
 
 
@@ -708,11 +875,14 @@ def command_cite(settings, arguments, options):
 
 
 def command_run(settings, arguments, options):
-    server, request = arguments[0], read_request(arguments[1])
+    server, request = arguments[0], request_of(arguments[1], options)
     stream = sys.stderr if settings.json else sys.stdout
     check_request(settings, server, request)
     say(VALID + "\n", stream)
     answer, data = submit_request(settings, server, request)
+    if answer.get("answered_at_once") is True:
+        tell_table(settings, answer, data)
+        return 0
     tell_submitted(settings, answer, data, stream)
     follow(settings, answer["job_id"], stream)
     show_results(settings, answer["job_id"], options)

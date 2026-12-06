@@ -6,6 +6,8 @@
 // beside this one have the same command line, say the same words and end with the same exit codes.
 import { lstat, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { createWriteStream } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { basename } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
@@ -24,8 +26,8 @@ Commands:
   servers                            List the web servers and what they do.
   describe <web_server>              Show what a web server takes and the text the website shows about it.
   check <web_server> <inputs.json>   Check a request without submitting it. Nothing is counted.
-  submit <web_server> <inputs.json>  Submit a job and print its job_id.
-  status <job_id>                    Show where a job stands.
+  submit <web_server> <inputs.json>  Submit a job, or get the table of a web server that shows published data.
+  status <job_id>                    Show where a job stands, and with --logs what it printed.
   wait <job_id>                      Follow a job until it is done.
   results <job_id>                   Show the files of a job, the first lines of its tables and the papers to cite.
   cite [<web_server>]                Show the papers to cite (those of DeepGE itself when no web server is given).
@@ -45,12 +47,25 @@ A command that shows results ends with the papers to cite. List them exactly as 
 Exit codes:
   0  done
   2  the command line is wrong
-  3  the site refused the request as wrong; nothing was submitted
-  4  a limit refused the request; wait as long as the message says, then try again
+  3  the site refused the request as wrong or too large; nothing was submitted
+  4  the site asked for a wait: a limit, or several large files at once; wait as long as the message says, then try again
   5  the job failed
   6  the site could not be reached, or answered something else
   7  signing in is needed
 `;
+
+const INPUTS_FILE = `<inputs.json> holds the inputs of the web server as a JSON object, for example {"<input>": "<value>"}: "describe" lists the inputs and
+gives ready examples. It may instead hold a whole request, {"inputs": {...}, "preset": "name"}, where "preset" is optional. Do not put "dry_run"
+in the file.`;
+
+const FILE_OPTION = `--file INPUT=PATH sends the file PATH as the value of the file input INPUT, as a part of the request, up to the size the site takes.
+Give it once for each file input. Without it, the value of a file input in <inputs.json> is what the file holds: its text, never its name
+or its path. A request sent as JSON is held to a smaller size, so a large file goes with --file.`;
+
+const TABLE_OPTIONS = `A web server that shows published data answers at once with the table its search shows, and no job is run. --find TEXT keeps the rows
+that hold TEXT, --sort-by COLUMN puts every row the search found in order of that column before any rows are taken (--descending: from
+the highest), --offset N starts at row N (counted from 0) and --limit N gives at most N rows (100 unless asked, at most 10000). The
+answer says which rows it holds and the --offset to ask again with.`;
 
 const COMMANDS = {
   servers: {
@@ -73,40 +88,47 @@ ready examples and the text the website shows about it.
 The answer is JSON, printed as the site sent it. --json prints the same.`,
   },
   check: {
-    usage: "deepge check <web_server> <inputs.json> [--json]",
-    options: ["--json"],
+    usage: "deepge check <web_server> <inputs.json> [--file INPUT=PATH] [--json]",
+    options: ["--json", "--file"],
     min: 2,
     max: 2,
     help: `Check a request without submitting it. It says that the request is valid, or lists every input to correct. Nothing is submitted
 and nothing is counted.
 
-<inputs.json> holds the inputs of the web server as a JSON object, for example {"<input>": "<value>"}: "describe" lists the inputs and
-gives ready examples. It may instead hold a whole request, {"inputs": {...}, "preset": "name"}, where "preset" is optional. Do not put "dry_run"
-in the file.
+${INPUTS_FILE}
+
+${FILE_OPTION}
 
 With --json, print the answer of the site as it came.`,
   },
   submit: {
-    usage: "deepge submit <web_server> <inputs.json> [--json]",
-    options: ["--json"],
+    usage: "deepge submit <web_server> <inputs.json> [--file INPUT=PATH] [--offset N] [--limit N] [--find TEXT] [--sort-by COLUMN] [--descending] [--json]",
+    options: ["--json", "--file", "--offset", "--limit", "--find", "--sort-by", "--descending"],
     min: 2,
     max: 2,
     help: `Submit a job and print its job_id. A request that is wrong is refused with every input to correct, and costs nothing. Follow
 the job with "wait" or "status".
 
-<inputs.json> holds the inputs of the web server as a JSON object, for example {"<input>": "<value>"}: "describe" lists the inputs and
-gives ready examples. It may instead hold a whole request, {"inputs": {...}, "preset": "name"}, where "preset" is optional. Do not put "dry_run"
-in the file.
+${INPUTS_FILE}
+
+${FILE_OPTION}
+
+${TABLE_OPTIONS}
 
 With --json, print the answer of the site as it came.`,
   },
   status: {
-    usage: "deepge status <job_id> [--wait SECONDS] [--json]",
-    options: ["--json", "--wait"],
+    usage: "deepge status <job_id> [--wait SECONDS] [--logs] [--part ID] [--tail N] [--offset N] [--json]",
+    options: ["--json", "--wait", "--logs", "--part", "--tail", "--offset"],
     min: 1,
     max: 1,
     help: `Show where a job stands, once. With --wait, the site holds its answer for up to SECONDS while the job is not done. The exit
-code is 5 when the job failed.
+code is 5 when the job failed. A job_id may also be the id of an example of a web server, which "describe" lists under sample_outputs.
+
+--logs also shows what the job printed, in any status: a job that is still running shows the lines so far. --tail N shows only the last N
+lines, --offset N starts at line N (counted from 0), and --part ID shows the log of one part of a job in several parts. A log that is not
+shown whole says the --offset to ask again with. Any of the three shows the log, with or without --logs; --tail and --offset do not go
+together.
 
 With --json, print the answer of the site as it came.`,
   },
@@ -142,23 +164,26 @@ options of the job add). List them exactly as written.
 With --json, print the answer of the site as it came.`,
   },
   run: {
-    usage: "deepge run <web_server> <inputs.json> [--download DIR] [--force] [--json]",
-    options: ["--json", "--download", "--force"],
+    usage: "deepge run <web_server> <inputs.json> [--file INPUT=PATH] [--offset N] [--limit N] [--find TEXT] [--sort-by COLUMN] [--descending] [--download DIR] [--force] [--json]",
+    options: ["--json", "--download", "--force", "--file", "--offset", "--limit", "--find", "--sort-by", "--descending"],
     min: 2,
     max: 2,
     help: `Check the request, submit it, wait for the job and show the results, ending with the papers to cite. It stops at the first step
 that fails, with the exit code of that step.
 
-<inputs.json> holds the inputs of the web server as a JSON object, for example {"<input>": "<value>"}: "describe" lists the inputs and
-gives ready examples. It may instead hold a whole request, {"inputs": {...}, "preset": "name"}, where "preset" is optional. Do not put "dry_run"
-in the file.
+${INPUTS_FILE}
+
+${FILE_OPTION}
+
+${TABLE_OPTIONS} Such a web server has no job to follow: the table is shown at once and "run" ends there.
 
 With --json, the steps are told on stderr and the results are printed as the site sent them.`,
   },
 };
 
-const VALUE_OPTIONS = ["--wait", "--download", "--job"];
-const ALL_OPTIONS = ["--json", "--force", "--wait", "--download", "--job"];
+const VALUE_OPTIONS = ["--wait", "--download", "--job", "--file", "--offset", "--limit", "--find", "--sort-by", "--part", "--tail"];
+const ALL_OPTIONS = ["--json", "--force", "--logs", "--descending", ...VALUE_OPTIONS];
+const REPEATED_OPTIONS = ["--file"];
 
 const VALID = "The request is valid. Nothing was submitted and nothing was counted.";
 
@@ -228,7 +253,8 @@ function parseCommandLine(argv) {
           i += 1;
         }
         if (value === "") die(2, `${name} needs a value.`);
-        options[name] = value;
+        if (REPEATED_OPTIONS.includes(name)) options[name] = [...(options[name] ?? []), value];
+        else options[name] = value;
       } else {
         if (equals) die(2, `${name} takes no value.`);
         options[name] = true;
@@ -240,6 +266,22 @@ function parseCommandLine(argv) {
   if (has(options, "--force") && !has(options, "--download")) die(2, "--force goes with --download.");
   if (has(options, "--wait") && !/^[0-9]+(\.[0-9]+)?$/.test(options["--wait"])) die(2, "--wait takes a number of seconds.");
   if (command === "cite" && has(options, "--job") && args.length > 0) die(2, "Give a web server or --job, not both.");
+  for (const name of ["--offset", "--limit", "--tail"]) {
+    if (has(options, name) && !/^[0-9]+$/.test(options[name])) die(2, `${name} takes a whole number.`);
+  }
+  if (has(options, "--tail") && has(options, "--offset")) die(2, "Give --tail or --offset, not both.");
+  if (has(options, "--descending") && !has(options, "--sort-by")) die(2, "--descending goes with --sort-by.");
+  const named = [];
+  for (const given of options["--file"] ?? []) {
+    const at = given.indexOf("=");
+    const name = at < 0 ? given : given.slice(0, at);
+    const path = at < 0 ? "" : given.slice(at + 1);
+    if (!(/^[A-Za-z0-9_]+$/.test(name) && at >= 0 && path)) {
+      die(2, "--file takes INPUT=PATH: the name of the input that takes a file, and the file to send for it.");
+    }
+    if (named.includes(name)) die(2, `--file names the input '${name}' more than once.`);
+    named.push(name);
+  }
   if (args.length < spec.min) die(2, `Missing argument. Usage: ${spec.usage}`);
   if (args.length > spec.max) die(2, `Too many arguments. Usage: ${spec.usage}`);
   return [command, args, options];
@@ -273,10 +315,10 @@ class Settings {
 }
 
 /** One request. The answer is [status, bytes]; a site that cannot be reached ends the program. A redirect is not followed: it would carry the request, and the token with it, to another address. */
-async function fetchBytes(settings, method, url, body, token) {
+async function fetchBytes(settings, method, url, body, token, contentType = "application/json") {
   const headers = { Accept: "application/json", "User-Agent": CLIENT };
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== null) headers["Content-Type"] = "application/json";
+  if (body !== null) headers["Content-Type"] = contentType;
   try {
     const response = await fetch(url, {
       method,
@@ -304,7 +346,7 @@ function asObject(data) {
 const textOf = (value) => (typeof value === "string" ? value : "");
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 /** A number of an answer as the digits of a whole number, or null. */
-const wholeNumber = (value) => (typeof value === "number" && Number.isFinite(value) ? String(Math.trunc(value)) : null);
+const wholeNumber = (value) => (typeof value === "number" && Number.isFinite(value) ? BigInt(Math.trunc(value)).toString() : null);
 
 /** Say why the site did not take a request, in the words of the site where it has some, and end with the exit code of that kind of refusal. */
 function refuse(settings, status, answer, data) {
@@ -324,11 +366,12 @@ function refuse(settings, status, answer, data) {
     );
     die(7, lines.join("\n"));
   }
-  if (status === 429) {
+  if (status === 429 || (status === 503 && wholeNumber(error.retry_after_seconds))) {
     const wait = wholeNumber(error.retry_after_seconds);
     const advice = wait ? `Wait ${wait} seconds.` : "Wait before trying again.";
     die(4, `${message || "A limit refused the request."}\n${advice} This program does not retry by itself.`);
   }
+  if ((status === 400 || status === 413) && message) die(3, message);
   if (status === 422 && code === "invalid_inputs") {
     const lines = message ? [message] : [];
     for (const problem of Array.isArray(error.problems) ? error.problems : []) {
@@ -350,11 +393,11 @@ function refuse(settings, status, answer, data) {
 }
 
 /** One request to the REST interface. The answer is [object, bytes]; a refusal ends the program with its exit code. */
-async function call(settings, method, path, body = null, expect = 200) {
-  const [status, data] = await fetchBytes(settings, method, `${settings.site}/api/v1/${path}`, body, settings.token);
+async function call(settings, method, path, body = null, expect = [200], contentType = "application/json") {
+  const [status, data] = await fetchBytes(settings, method, `${settings.site}/api/v1/${path}`, body, settings.token, contentType);
   const answer = asObject(data);
   if (status >= 200 && status < 300) {
-    if (answer === null || status !== expect) notTheApi(settings, status);
+    if (answer === null || !expect.includes(status)) notTheApi(settings, status);
     return [answer, data];
   }
   return refuse(settings, status, answer, data);
@@ -394,21 +437,76 @@ async function readRequest(path) {
   return [text.trimEnd(), isObject(value.inputs) && Object.keys(value).every((key) => key === "inputs" || key === "preset")];
 }
 
-function requestBody([text, whole], dryRun) {
-  if (whole) return Buffer.from(dryRun ? `${text.slice(0, -1).trimEnd()},"dry_run":true}` : text, "utf-8");
-  return Buffer.from(`{"inputs":${text}${dryRun ? ',"dry_run":true}' : "}"}`, "utf-8");
+/** The files to send as parts of the request, as [input, name, bytes], each read whole; one that cannot be read ends the program. */
+async function readFiles(options) {
+  const files = [];
+  for (const spec of options["--file"] ?? []) {
+    const at = spec.indexOf("=");
+    const name = spec.slice(0, at);
+    const path = spec.slice(at + 1);
+    let bytes;
+    try {
+      bytes = await readFile(path);
+    } catch {
+      die(2, `The file ${path} cannot be read.`);
+    }
+    files.push([name, basename(path), bytes]);
+  }
+  return files;
+}
+
+/** The fields of a request that choose the rows of a table, as pieces of JSON text. */
+function rowsAsked(options) {
+  const pieces = [];
+  for (const [option, field] of [["--offset", "offset"], ["--limit", "limit"]]) {
+    if (has(options, option)) pieces.push(`"${field}":${BigInt(options[option])}`);
+  }
+  if (has(options, "--find")) pieces.push(`"find":${JSON.stringify(options["--find"])}`);
+  if (has(options, "--sort-by")) pieces.push(`"sort_by":${JSON.stringify(options["--sort-by"])}`);
+  if (has(options, "--descending")) pieces.push('"descending":true');
+  return pieces;
+}
+
+/** What is sent for a request: the text of its file, the rows asked for and the files to send. */
+async function requestOf(path, options) {
+  const [text, whole] = await readRequest(path);
+  return { text, whole, rows: rowsAsked(options), files: await readFiles(options) };
+}
+
+/** The body of a request and its content type: JSON, or a multipart body when there are files to send. */
+function requestContent(request, dryRun) {
+  const pieces = [...request.rows, ...(dryRun ? ['"dry_run":true'] : [])];
+  let text = request.text;
+  if (request.whole) {
+    if (pieces.length > 0) text = `${text.slice(0, -1).trimEnd()},${pieces.join(",")}}`;
+  } else {
+    text = `{"inputs":${text}${pieces.length > 0 ? `,${pieces.join(",")}` : ""}}`;
+  }
+  const body = Buffer.from(text, "utf-8");
+  if (request.files.length === 0) return [body, "application/json"];
+  const boundary = `deepge-${randomBytes(12).toString("hex")}`;
+  const chunks = [Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="request"\r\nContent-Type: application/json\r\n\r\n`), body, Buffer.from("\r\n")];
+  for (const [name, filename, data] of request.files) {
+    const head = `--${boundary}\r\nContent-Disposition: form-data; name="${name}"; filename="${filename.replace(/[\r\n"]/g, "_")}"\r\nContent-Type: application/octet-stream\r\n\r\n`;
+    chunks.push(Buffer.from(head, "utf-8"), data, Buffer.from("\r\n"));
+  }
+  chunks.push(Buffer.from(`--${boundary}--\r\n`));
+  return [Buffer.concat(chunks), `multipart/form-data; boundary=${boundary}`];
 }
 
 /** A dry run of the request: its answer when it is valid; a request that is not valid ends the program with 3 and every input to correct. */
 async function checkRequest(settings, server, request) {
-  const [answer, data] = await call(settings, "POST", `workflows/${segment(server)}/jobs`, requestBody(request, true));
+  const [body, contentType] = requestContent(request, true);
+  const [answer, data] = await call(settings, "POST", `workflows/${segment(server)}/jobs`, body, [200], contentType);
   if (answer.valid !== true || answer.dry_run !== true) notTheApi(settings, 200);
   return [answer, data];
 }
 
+/** The answer to a submission: a job that was submitted (with its job_id), or the table of a web server that shows published data. */
 async function submitRequest(settings, server, request) {
-  const [answer, data] = await call(settings, "POST", `workflows/${segment(server)}/jobs`, requestBody(request, false), 202);
-  if (!textOf(answer.job_id)) notTheApi(settings, 202);
+  const [body, contentType] = requestContent(request, false);
+  const [answer, data] = await call(settings, "POST", `workflows/${segment(server)}/jobs`, body, [200, 202], contentType);
+  if (!textOf(answer.job_id) && !(answer.answered_at_once === true && isObject(answer.table))) notTheApi(settings, 202);
   return [answer, data];
 }
 
@@ -480,6 +578,70 @@ function resultsText(answer, files) {
       text += preview.text.split("\n").map((line) => `  ${line}\n`).join("");
       if (preview.truncated === true) text += "  The table goes on.\n";
     }
+  }
+  return text;
+}
+
+/** A number as Python writes a float: the shortest digits that read back the same, with an exponent below 1e-4 and from 1e16. */
+function floatText(value) {
+  const [mantissa, exponent] = value.toExponential().split("e");
+  const sign = mantissa.startsWith("-") ? "-" : "";
+  const digits = mantissa.replace("-", "").replace(".", "");
+  const power = Number(exponent);
+  const point = power + 1;
+  if (point <= -4 || point > 16) return `${sign}${digits[0]}${digits.length > 1 ? `.${digits.slice(1)}` : ""}e${power < 0 ? "-" : "+"}${String(Math.abs(power)).padStart(2, "0")}`;
+  if (point <= 0) return `${sign}0.${"0".repeat(-point)}${digits}`;
+  if (point >= digits.length) return `${sign}${digits}${"0".repeat(point - digits.length)}.0`;
+  return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`;
+}
+
+/** A value of a table as one cell of a line of text. A whole number is written without a decimal point as far as JavaScript holds it exactly (up to 2^53); a larger number is written as Python writes a float. */
+function tableCell(value) {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (typeof value === "number") return Number.isSafeInteger(value) ? String(value) : floatText(value);
+  return (typeof value === "string" ? value : JSON.stringify(value)).replace(/[\t\r\n]+/g, " ");
+}
+
+/** The table of a web server that shows published data: which rows it holds, the sentence the page says of the search, then the rows. */
+function tableText(answer) {
+  const table = isObject(answer.table) ? answer.table : {};
+  const rows = Array.isArray(table.rows) ? table.rows.filter(Array.isArray) : [];
+  const offset = wholeNumber(table.offset);
+  const nextOffset = wholeNumber(table.next_offset);
+  const total = wholeNumber(has(table, "matching_rows") ? table.matching_rows : table.total_rows);
+  let text = "";
+  if (rows.length > 0 && offset !== null && nextOffset !== null && total !== null) {
+    text += `Rows ${BigInt(offset) + 1n} to ${BigInt(nextOffset)} of ${total}.\n`;
+  }
+  if (table.more === true && nextOffset !== null) text += `The table goes on: ask again with --offset ${nextOffset} for the next rows.\n`;
+  if (textOf(answer.note)) text += `${answer.note}\n`;
+  const columns = Array.isArray(table.columns) ? table.columns : [];
+  if (columns.length > 0) text += `\n${columns.map(tableCell).join("\t")}\n`;
+  return text + rows.map((row) => `${row.map(tableCell).join("\t")}\n`).join("");
+}
+
+/** What a job printed, as the status answer holds it: one log for a job, one for each part of a job in several parts. */
+function logsText(answer) {
+  let text = "";
+  for (const entry of Array.isArray(answer.logs) ? answer.logs : []) {
+    if (!isObject(entry)) continue;
+    const part = textOf(entry.part);
+    const whose = part ? `${textOf(entry.title) || part} (${textOf(entry.status)})` : "the job";
+    const offset = wholeNumber(entry.offset);
+    const shown = wholeNumber(entry.lines_shown);
+    const total = wholeNumber(entry.total_lines);
+    let where;
+    if (offset !== null && shown !== null && total !== null && BigInt(shown) > 0n) {
+      where = `, lines ${BigInt(offset) + 1n} to ${BigInt(offset) + BigInt(shown)} of ${total}`;
+    } else {
+      where = total === null || total === "0" ? ", no lines yet" : "";
+    }
+    text += `\nLog of ${whose}${where}:\n`;
+    const lines = textOf(entry.text).replace(/\n+$/, "");
+    text += lines ? `${lines}\n` : "";
+    const nextOffset = wholeNumber(entry.next_offset);
+    if (entry.more === true && nextOffset !== null) text += `The log goes on: ask again with ${part ? `--part ${part} ` : ""}--offset ${nextOffset}.\n`;
   }
   return text;
 }
@@ -587,8 +749,8 @@ async function commandDescribe(settings, args) {
   return 0;
 }
 
-async function commandCheck(settings, args) {
-  const [, data] = await checkRequest(settings, args[0], await readRequest(args[1]));
+async function commandCheck(settings, args, options) {
+  const [, data] = await checkRequest(settings, args[0], await requestOf(args[1], options));
   if (settings.json) sayRaw(data);
   else say(`${VALID}\n`);
   return 0;
@@ -603,16 +765,37 @@ function tellSubmitted(settings, answer, data, stream) {
   }
 }
 
-async function commandSubmit(settings, args) {
-  const [answer, data] = await submitRequest(settings, args[0], await readRequest(args[1]));
-  tellSubmitted(settings, answer, data, process.stdout);
+/** The answer of a web server that shows published data: the table, and last of all the papers to cite. */
+function tellTable(settings, answer, data) {
+  if (settings.json) {
+    sayRaw(data);
+  } else {
+    say(`${tableText(answer)}\n`);
+    papersToCite(settings, answer.citations);
+  }
+}
+
+async function commandSubmit(settings, args, options) {
+  const [answer, data] = await submitRequest(settings, args[0], await requestOf(args[1], options));
+  if (answer.answered_at_once === true) tellTable(settings, answer, data);
+  else tellSubmitted(settings, answer, data, process.stdout);
   return 0;
 }
 
+/** The query of a status request: how long to hold the answer, and which part of the log to give. */
+function statusQuery(options) {
+  const pieces = has(options, "--wait") ? [`wait=${options["--wait"]}`] : [];
+  if (has(options, "--logs")) pieces.push("logs=true");
+  for (const [option, field] of [["--part", "part"], ["--tail", "tail"], ["--offset", "offset"]]) {
+    if (has(options, option)) pieces.push(`${field}=${segment(options[option])}`);
+  }
+  return pieces.length > 0 ? `?${pieces.join("&")}` : "";
+}
+
 async function commandStatus(settings, args, options) {
-  const [answer, data] = await call(settings, "GET", jobPath(args[0], has(options, "--wait") ? `?wait=${options["--wait"]}` : ""));
+  const [answer, data] = await call(settings, "GET", jobPath(args[0], statusQuery(options)));
   if (settings.json) sayRaw(data);
-  else say(statusText(answer));
+  else say(statusText(answer) + logsText(answer));
   return answer.status === "failed" ? 5 : 0;
 }
 
@@ -689,11 +872,15 @@ async function commandCite(settings, args, options) {
 
 async function commandRun(settings, args, options) {
   const server = args[0];
-  const request = await readRequest(args[1]);
+  const request = await requestOf(args[1], options);
   const stream = settings.json ? process.stderr : process.stdout;
   await checkRequest(settings, server, request);
   say(`${VALID}\n`, stream);
   const [answer, data] = await submitRequest(settings, server, request);
+  if (answer.answered_at_once === true) {
+    tellTable(settings, answer, data);
+    return 0;
+  }
   tellSubmitted(settings, answer, data, stream);
   await follow(settings, answer.job_id, stream);
   await showResults(settings, answer.job_id, options);

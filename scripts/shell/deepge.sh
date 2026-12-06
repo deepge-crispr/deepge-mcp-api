@@ -16,6 +16,8 @@ PAUSE=5 # seconds to rest when the site answered a status request at once
 DEFAULT_LIMIT=7200 # seconds that `wait` and `run` follow a job
 TIMEOUT=60 # seconds one request may take; a status request that the site holds for up to HOLD seconds fits in it
 DOWNLOAD_TIMEOUT=600 # seconds one file may take to download
+UPLOAD_TIMEOUT=600 # seconds a request that carries files may take
+FORM_ARGS=() # the parts of a request that carries files, as curl takes them
 CLIENT=deepge-client
 
 help_program() {
@@ -28,8 +30,8 @@ Commands:
   servers                            List the web servers and what they do.
   describe <web_server>              Show what a web server takes and the text the website shows about it.
   check <web_server> <inputs.json>   Check a request without submitting it. Nothing is counted.
-  submit <web_server> <inputs.json>  Submit a job and print its job_id.
-  status <job_id>                    Show where a job stands.
+  submit <web_server> <inputs.json>  Submit a job, or get the table of a web server that shows published data.
+  status <job_id>                    Show where a job stands, and with --logs what it printed.
   wait <job_id>                      Follow a job until it is done.
   results <job_id>                   Show the files of a job, the first lines of its tables and the papers to cite.
   cite [<web_server>]                Show the papers to cite (those of DeepGE itself when no web server is given).
@@ -49,8 +51,8 @@ A command that shows results ends with the papers to cite. List them exactly as 
 Exit codes:
   0  done
   2  the command line is wrong
-  3  the site refused the request as wrong; nothing was submitted
-  4  a limit refused the request; wait as long as the message says, then try again
+  3  the site refused the request as wrong or too large; nothing was submitted
+  4  the site asked for a wait: a limit, or several large files at once; wait as long as the message says, then try again
   5  the job failed
   6  the site could not be reached, or answered something else
   7  signing in is needed
@@ -62,13 +64,13 @@ command_usage() {
   case $1 in
     servers) printf '%s\n' "deepge servers [--json]" ;;
     describe) printf '%s\n' "deepge describe <web_server> [--json]" ;;
-    check) printf '%s\n' "deepge check <web_server> <inputs.json> [--json]" ;;
-    submit) printf '%s\n' "deepge submit <web_server> <inputs.json> [--json]" ;;
-    status) printf '%s\n' "deepge status <job_id> [--wait SECONDS] [--json]" ;;
+    check) printf '%s\n' "deepge check <web_server> <inputs.json> [--file INPUT=PATH] [--json]" ;;
+    submit) printf '%s\n' "deepge submit <web_server> <inputs.json> [--file INPUT=PATH] [--offset N] [--limit N] [--find TEXT] [--sort-by COLUMN] [--descending] [--json]" ;;
+    status) printf '%s\n' "deepge status <job_id> [--wait SECONDS] [--logs] [--part ID] [--tail N] [--offset N] [--json]" ;;
     wait) printf '%s\n' "deepge wait <job_id> [--json]" ;;
     results) printf '%s\n' "deepge results <job_id> [--download DIR] [--force] [--json]" ;;
     cite) printf '%s\n' "deepge cite [<web_server> | --job <job_id>] [--json]" ;;
-    run) printf '%s\n' "deepge run <web_server> <inputs.json> [--download DIR] [--force] [--json]" ;;
+    run) printf '%s\n' "deepge run <web_server> <inputs.json> [--file INPUT=PATH] [--offset N] [--limit N] [--find TEXT] [--sort-by COLUMN] [--descending] [--download DIR] [--force] [--json]" ;;
   esac
 }
 
@@ -76,13 +78,13 @@ command_options() {
   case $1 in
     servers) printf '%s' " --json " ;;
     describe) printf '%s' " --json " ;;
-    check) printf '%s' " --json " ;;
-    submit) printf '%s' " --json " ;;
-    status) printf '%s' " --json --wait " ;;
+    check) printf '%s' " --json --file " ;;
+    submit) printf '%s' " --json --file --offset --limit --find --sort-by --descending " ;;
+    status) printf '%s' " --json --wait --logs --part --tail --offset " ;;
     wait) printf '%s' " --json " ;;
     results) printf '%s' " --json --download --force " ;;
     cite) printf '%s' " --json --job " ;;
-    run) printf '%s' " --json --download --force " ;;
+    run) printf '%s' " --json --download --force --file --offset --limit --find --sort-by --descending " ;;
   esac
 }
 
@@ -140,6 +142,10 @@ and nothing is counted.
 gives ready examples. It may instead hold a whole request, {"inputs": {...}, "preset": "name"}, where "preset" is optional. Do not put "dry_run"
 in the file.
 
+--file INPUT=PATH sends the file PATH as the value of the file input INPUT, as a part of the request, up to the size the site takes.
+Give it once for each file input. Without it, the value of a file input in <inputs.json> is what the file holds: its text, never its name
+or its path. A request sent as JSON is held to a smaller size, so a large file goes with --file.
+
 With --json, print the answer of the site as it came.
 DEEPGE_HELP_TEXT
       ;;
@@ -152,13 +158,27 @@ the job with "wait" or "status".
 gives ready examples. It may instead hold a whole request, {"inputs": {...}, "preset": "name"}, where "preset" is optional. Do not put "dry_run"
 in the file.
 
+--file INPUT=PATH sends the file PATH as the value of the file input INPUT, as a part of the request, up to the size the site takes.
+Give it once for each file input. Without it, the value of a file input in <inputs.json> is what the file holds: its text, never its name
+or its path. A request sent as JSON is held to a smaller size, so a large file goes with --file.
+
+A web server that shows published data answers at once with the table its search shows, and no job is run. --find TEXT keeps the rows
+that hold TEXT, --sort-by COLUMN puts every row the search found in order of that column before any rows are taken (--descending: from
+the highest), --offset N starts at row N (counted from 0) and --limit N gives at most N rows (100 unless asked, at most 10000). The
+answer says which rows it holds and the --offset to ask again with.
+
 With --json, print the answer of the site as it came.
 DEEPGE_HELP_TEXT
       ;;
     status)
       cat <<'DEEPGE_HELP_TEXT'
 Show where a job stands, once. With --wait, the site holds its answer for up to SECONDS while the job is not done. The exit
-code is 5 when the job failed.
+code is 5 when the job failed. A job_id may also be the id of an example of a web server, which "describe" lists under sample_outputs.
+
+--logs also shows what the job printed, in any status: a job that is still running shows the lines so far. --tail N shows only the last N
+lines, --offset N starts at line N (counted from 0), and --part ID shows the log of one part of a job in several parts. A log that is not
+shown whole says the --offset to ask again with. Any of the three shows the log, with or without --logs; --tail and --offset do not go
+together.
 
 With --json, print the answer of the site as it came.
 DEEPGE_HELP_TEXT
@@ -196,6 +216,15 @@ that fails, with the exit code of that step.
 <inputs.json> holds the inputs of the web server as a JSON object, for example {"<input>": "<value>"}: "describe" lists the inputs and
 gives ready examples. It may instead hold a whole request, {"inputs": {...}, "preset": "name"}, where "preset" is optional. Do not put "dry_run"
 in the file.
+
+--file INPUT=PATH sends the file PATH as the value of the file input INPUT, as a part of the request, up to the size the site takes.
+Give it once for each file input. Without it, the value of a file input in <inputs.json> is what the file holds: its text, never its name
+or its path. A request sent as JSON is held to a smaller size, so a large file goes with --file.
+
+A web server that shows published data answers at once with the table its search shows, and no job is run. --find TEXT keeps the rows
+that hold TEXT, --sort-by COLUMN puts every row the search found in order of that column before any rows are taken (--descending: from
+the highest), --offset N starts at row N (counted from 0) and --limit N gives at most N rows (100 unless asked, at most 10000). The
+answer says which rows it holds and the --offset to ask again with. Such a web server has no job to follow: the table is shown at once and "run" ends there.
 
 With --json, the steps are told on stderr and the results are printed as the site sent them.
 DEEPGE_HELP_TEXT
@@ -245,6 +274,36 @@ def servers_text:
   | (([("Web server" | length)] + [$rows[][0] | length] | max) + 2) as $w
   | ("Web server" | pad($w)) + ("Can be run" | pad(12)) + "What it does\n"
     + ([ $rows[] | (.[0] | pad($w)) + (.[1] | pad(12)) + .[2] + "\n" ] | add // "");
+def table_cell:
+  if . == null then ""
+  elif type == "boolean" then (if . then "true" else "false" end)
+  elif type == "number" then (if . == floor and . < 1e15 and . > -1e15 then (floor | tostring) else tostring end)
+  elif type == "string" then gsub("[\t\r\n]+"; " ")
+  else tojson end;
+def table_text:
+  (.table | if obj then . else {} end) as $t
+  | [ ($t.rows | if type == "array" then .[] else empty end) | select(type == "array") ] as $rows
+  | ($t.offset | whole) as $offset
+  | ($t.next_offset | whole) as $next
+  | ((if ($t | has("matching_rows")) then $t.matching_rows else $t.total_rows end) | whole) as $total
+  | (if ($rows | length) > 0 and $offset != null and $next != null and $total != null
+       then "Rows " + ((($offset | tonumber) + 1) | tostring) + " to " + $next + " of " + $total + ".\n" else "" end)
+  + (if $t.more == true and $next != null then "The table goes on: ask again with --offset " + $next + " for the next rows.\n" else "" end)
+  + ((.note | text) | if . != "" then . + "\n" else "" end)
+  + (($t.columns | if type == "array" then . else [] end) as $c | if ($c | length) > 0 then "\n" + ($c | map(table_cell) | join("\t")) + "\n" else "" end)
+  + ([ $rows[] | (map(table_cell) | join("\t")) + "\n" ] | add // "");
+def logs_text:
+  [ (.logs | if type == "array" then .[] else empty end) | select(obj)
+    | (.part | text) as $part
+    | (if $part != "" then (((.title | text) | if . != "" then . else $part end) + " (" + (.status | text) + ")") else "the job" end) as $whose
+    | (.offset | whole) as $offset | (.lines_shown | whole) as $shown | (.total_lines | whole) as $total
+    | (if $offset != null and $shown != null and $total != null and ($shown | tonumber) > 0
+         then ", lines " + ((($offset | tonumber) + 1) | tostring) + " to " + ((($offset | tonumber) + ($shown | tonumber)) | tostring) + " of " + $total
+         else (if $total == null or $total == "0" then ", no lines yet" else "" end) end) as $where
+    | "\nLog of " + $whose + $where + ":\n"
+      + ((.text | text | sub("\n+$"; "")) | if . != "" then . + "\n" else "" end)
+      + ((.next_offset | whole) as $next | if .more == true and $next != null then "The log goes on: ask again with " + (if $part != "" then "--part " + $part + " " else "" end) + "--offset " + $next + ".\n" else "" end) ]
+  | add // "";
 def citations_text($head):
   (if obj then . else {} end) as $c
   | $c.reference_list as $r
@@ -322,7 +381,8 @@ parse_command_line() {
     fi
   done
   ARGS=()
-  OPT_JSON=0 OPT_FORCE=0 OPT_WAIT='' OPT_DOWNLOAD='' OPT_JOB=''
+  OPT_JSON=0 OPT_FORCE=0 OPT_LOGS=0 OPT_DESCENDING=0 OPT_WAIT='' OPT_DOWNLOAD='' OPT_JOB='' OPT_OFFSET='' OPT_LIMIT='' OPT_FIND='' OPT_SORT_BY='' OPT_PART='' OPT_TAIL=''
+  OPT_FILES=()
   local token name value equals allowed
   allowed=$(command_options "$COMMAND")
   while [ $# -gt 0 ]; do
@@ -334,23 +394,34 @@ parse_command_line() {
         name=${token%%=*} value=${token#*=} equals=1
       fi
       case $name in
-        --json | --force | --wait | --download | --job) ;;
+        --json | --force | --logs | --descending | --wait | --download | --job | --file | --offset | --limit | --find | --sort-by | --part | --tail) ;;
         *) die 2 "Unknown option '$token'. Run \"deepge $COMMAND --help\" to see the options." ;;
       esac
       case $allowed in *" $name "*) ;; *) die 2 "'deepge $COMMAND' does not take $name." ;; esac
       case $name in
-        --wait | --download | --job)
+        --wait | --download | --job | --file | --offset | --limit | --find | --sort-by | --part | --tail)
           if [ $equals = 0 ]; then
             if [ $# -eq 0 ] || { [ "${#1}" -gt 1 ] && [ "${1:0:1}" = - ]; }; then die 2 "$name needs a value."; fi
             value=$1
             shift
           fi
           if [ -z "$value" ]; then die 2 "$name needs a value."; fi
-          case $name in --wait) OPT_WAIT=$value ;; --download) OPT_DOWNLOAD=$value ;; --job) OPT_JOB=$value ;; esac
+          case $name in
+            --wait) OPT_WAIT=$value ;;
+            --download) OPT_DOWNLOAD=$value ;;
+            --job) OPT_JOB=$value ;;
+            --file) OPT_FILES+=("$value") ;;
+            --offset) OPT_OFFSET=$value ;;
+            --limit) OPT_LIMIT=$value ;;
+            --find) OPT_FIND=$value ;;
+            --sort-by) OPT_SORT_BY=$value ;;
+            --part) OPT_PART=$value ;;
+            --tail) OPT_TAIL=$value ;;
+          esac
           ;;
         *)
           if [ $equals = 1 ]; then die 2 "$name takes no value."; fi
-          case $name in --json) OPT_JSON=1 ;; --force) OPT_FORCE=1 ;; esac
+          case $name in --json) OPT_JSON=1 ;; --force) OPT_FORCE=1 ;; --logs) OPT_LOGS=1 ;; --descending) OPT_DESCENDING=1 ;; esac
           ;;
       esac
     else
@@ -361,6 +432,21 @@ parse_command_line() {
   if [ "$OPT_FORCE" = 1 ] && [ -z "$OPT_DOWNLOAD" ]; then die 2 '--force goes with --download.'; fi
   if [ -n "$OPT_WAIT" ] && ! [[ $OPT_WAIT =~ $re ]]; then die 2 '--wait takes a number of seconds.'; fi
   if [ "$COMMAND" = cite ] && [ -n "$OPT_JOB" ] && [ ${#ARGS[@]} -gt 0 ]; then die 2 'Give a web server or --job, not both.'; fi
+  re='^[0-9]+$'
+  if [ -n "$OPT_OFFSET" ] && ! [[ $OPT_OFFSET =~ $re ]]; then die 2 '--offset takes a whole number.'; fi
+  if [ -n "$OPT_LIMIT" ] && ! [[ $OPT_LIMIT =~ $re ]]; then die 2 '--limit takes a whole number.'; fi
+  if [ -n "$OPT_TAIL" ] && ! [[ $OPT_TAIL =~ $re ]]; then die 2 '--tail takes a whole number.'; fi
+  if [ -n "$OPT_TAIL" ] && [ -n "$OPT_OFFSET" ]; then die 2 'Give --tail or --offset, not both.'; fi
+  if [ "$OPT_DESCENDING" = 1 ] && [ -z "$OPT_SORT_BY" ]; then die 2 '--descending goes with --sort-by.'; fi
+  local given file_name file_path files_named=' '
+  re='^[A-Za-z0-9_]+$'
+  for given in ${OPT_FILES[@]+"${OPT_FILES[@]}"}; do
+    file_name=${given%%=*} file_path=''
+    if [[ $given == *=* ]]; then file_path=${given#*=}; fi
+    if ! [[ $file_name =~ $re ]] || [ -z "$file_path" ]; then die 2 '--file takes INPUT=PATH: the name of the input that takes a file, and the file to send for it.'; fi
+    case $files_named in *" $file_name "*) die 2 "--file names the input '$file_name' more than once." ;; esac
+    files_named+="$file_name "
+  done
   if [ ${#ARGS[@]} -lt "$(command_min "$COMMAND")" ]; then die 2 "Missing argument. Usage: $(command_usage "$COMMAND")"; fi
   if [ ${#ARGS[@]} -gt "$(command_max "$COMMAND")" ]; then die 2 "Too many arguments. Usage: $(command_usage "$COMMAND")"; fi
 }
@@ -401,9 +487,17 @@ load_settings() {
 # One request. Sets HTTP_STATUS and HTTP_BODY; a site that cannot be reached ends the program. A redirect is not followed: it would carry the
 # request, and the token with it, to another address. The token goes to curl through a pipe, not on its command line.
 http() { # http METHOD URL [BODY]
-  local method=$1 url=$2 out rc escaped
-  local -a args=(-q -sS --proto '=http,https' --connect-timeout 15 --max-time "$TIMEOUT" -X "$method" -A "$CLIENT" -H 'Accept: application/json' -H 'Expect:' -w $'\n%{http_code}')
-  if [ $# -ge 3 ]; then args+=(-H 'Content-Type: application/json' --data-binary @-); fi
+  local method=$1 url=$2 out rc escaped timeout=$TIMEOUT
+  local -a args=(-q -sS --proto '=http,https' --connect-timeout 15 -X "$method" -A "$CLIENT" -H 'Accept: application/json' -H 'Expect:' -w $'\n%{http_code}')
+  if [ $# -ge 3 ]; then
+    if [ ${#FORM_ARGS[@]} -gt 0 ]; then
+      args+=("${FORM_ARGS[@]}")
+      timeout=$UPLOAD_TIMEOUT
+    else
+      args+=(-H 'Content-Type: application/json' --data-binary @-)
+    fi
+  fi
+  args+=(--max-time "$timeout")
   if [ -n "$TOKEN" ]; then
     escaped=${TOKEN//\\/\\\\}
     escaped=${escaped//\"/\\\"}
@@ -442,13 +536,14 @@ refuse() {
     fi
     die 7 "Set DEEPGE_TOKEN to an access token for $SITE."
   fi
-  if [ "$status" = 429 ]; then
-    wait=$(jq_value "$HTTP_BODY" '(.error | if obj then (.retry_after_seconds | whole) else null end) // empty')
+  wait=$(jq_value "$HTTP_BODY" '(.error | if obj then (.retry_after_seconds | whole) else null end) // empty')
+  if [ "$status" = 429 ] || { [ "$status" = 503 ] && [ -n "$wait" ]; }; then
     if [ -n "$wait" ]; then
       die 4 "${message:-A limit refused the request.}"$'\n'"Wait $wait seconds. This program does not retry by itself."
     fi
     die 4 "${message:-A limit refused the request.}"$'\n'"Wait before trying again. This program does not retry by itself."
   fi
+  if { [ "$status" = 400 ] || [ "$status" = 413 ]; } && [ -n "$message" ]; then die 3 "$message"; fi
   if [ "$status" = 422 ] && [ "$code" = invalid_inputs ]; then
     jq_emit err "$HTTP_BODY" refusal_text
     exit 3
@@ -465,7 +560,8 @@ api() { # api METHOD PATH EXPECTED_STATUS [BODY]
   local method=$1 path=$2 expect=$3
   if [ $# -ge 4 ]; then http "$method" "$SITE/api/v1/$path" "$4"; else http "$method" "$SITE/api/v1/$path"; fi
   if [ "${HTTP_STATUS:0:1}" = 2 ]; then
-    if ! is_object "$HTTP_BODY" || [ "$HTTP_STATUS" != "$expect" ]; then not_the_api "$HTTP_STATUS"; fi
+    if ! is_object "$HTTP_BODY"; then not_the_api "$HTTP_STATUS"; fi
+    case " $expect " in *" $HTTP_STATUS "*) ;; *) not_the_api "$HTTP_STATUS" ;; esac
     return 0
   fi
   refuse
@@ -509,21 +605,51 @@ read_request() {
   REQUEST_TEXT=${text%"${text##*[![:space:]]}"}
 }
 
-# Sets REQUEST_BODY: the request, as a dry run (1) or as a submission (0).
+# The files to send as parts of the request, each checked to be readable; one that is not ends the program.
+read_files() {
+  local given file_path
+  FILE_NAMES=() FILE_PATHS=()
+  for given in ${OPT_FILES[@]+"${OPT_FILES[@]}"}; do
+    file_path=${given#*=}
+    if [ -d "$file_path" ] || [ ! -r "$file_path" ]; then die 2 "The file $file_path cannot be read."; fi
+    FILE_NAMES+=("${given%%=*}") FILE_PATHS+=("$file_path")
+  done
+}
+
+# Sets REQUEST_BODY: the request with the rows asked for, as a dry run (1) or as a submission (0); and FORM_ARGS, the parts of the request, when
+# there are files to send.
 request_body() {
-  local trimmed
+  local trimmed pieces='' index file_path base escaped
+  if [ -n "$OPT_OFFSET" ] && [ "$COMMAND" != status ]; then pieces+="\"offset\":$((10#$OPT_OFFSET))"; fi
+  if [ -n "$OPT_LIMIT" ]; then pieces+="${pieces:+,}\"limit\":$((10#$OPT_LIMIT))"; fi
+  if [ -n "$OPT_FIND" ]; then pieces+="${pieces:+,}\"find\":$(printf '%s' "$OPT_FIND" | jq -Rs .)"; fi
+  if [ -n "$OPT_SORT_BY" ]; then pieces+="${pieces:+,}\"sort_by\":$(printf '%s' "$OPT_SORT_BY" | jq -Rs .)"; fi
+  if [ "$OPT_DESCENDING" = 1 ]; then pieces+="${pieces:+,}\"descending\":true"; fi
+  if [ "$1" = 1 ]; then pieces+="${pieces:+,}\"dry_run\":true"; fi
   if [ "$REQUEST_WHOLE" = 1 ]; then
-    if [ "$1" = 1 ]; then
+    if [ -n "$pieces" ]; then
       trimmed=${REQUEST_TEXT%\}}
       trimmed=${trimmed%"${trimmed##*[![:space:]]}"}
-      REQUEST_BODY="$trimmed,\"dry_run\":true}"
+      REQUEST_BODY="$trimmed,$pieces}"
     else
       REQUEST_BODY=$REQUEST_TEXT
     fi
-  elif [ "$1" = 1 ]; then
-    REQUEST_BODY="{\"inputs\":$REQUEST_TEXT,\"dry_run\":true}"
+  elif [ -n "$pieces" ]; then
+    REQUEST_BODY="{\"inputs\":$REQUEST_TEXT,$pieces}"
   else
     REQUEST_BODY="{\"inputs\":$REQUEST_TEXT}"
+  fi
+  FORM_ARGS=()
+  if [ ${#FILE_NAMES[@]} -gt 0 ]; then
+    FORM_ARGS=(-F 'request=<-;type=application/json')
+    for ((index = 0; index < ${#FILE_NAMES[@]}; index++)); do
+      file_path=${FILE_PATHS[index]}
+      base=${file_path##*/}
+      base=${base//[$'\r\n"']/_}
+      escaped=${file_path//\\/\\\\}
+      escaped=${escaped//\"/\\\"}
+      FORM_ARGS+=(-F "${FILE_NAMES[index]}=@\"$escaped\";type=application/octet-stream;filename=\"$base\"")
+    done
   fi
 }
 
@@ -534,12 +660,18 @@ check_request() { # check_request WEB_SERVER
   if [ "$(jq_value "$HTTP_BODY" '(.valid == true) and (.dry_run == true)')" != true ]; then not_the_api 200; fi
 }
 
-# Sets JOB_ID
+# Sets JOB_ID, or ANSWERED_AT_ONCE (1) for the table of a web server that shows published data
 submit_request() { # submit_request WEB_SERVER
   request_body 0
-  api POST "workflows/$(segment "$1")/jobs" 202 "$REQUEST_BODY"
+  api POST "workflows/$(segment "$1")/jobs" "200 202" "$REQUEST_BODY"
   JOB_ID=$(jq_value "$HTTP_BODY" '.job_id | text')
-  if [ -z "$JOB_ID" ]; then not_the_api 202; fi
+  ANSWERED_AT_ONCE=0
+  if [ -n "$JOB_ID" ]; then return 0; fi
+  if [ "$(jq_value "$HTTP_BODY" '(.answered_at_once == true) and (.table | obj)')" = true ]; then
+    ANSWERED_AT_ONCE=1
+    return 0
+  fi
+  not_the_api 202
 }
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -557,6 +689,17 @@ saved_text() { # saved_text FOLDER PATH...
   shift
   printf 'Saved %d file%s to %s:\n' $# "$([ $# -eq 1 ] || printf s)" "$folder"
   for path in "$@"; do printf '  %s\n' "$path"; done
+}
+
+# The answer of a web server that shows published data: the table, and last of all the papers to cite.
+tell_table() {
+  if [ "$OPT_JSON" = 1 ]; then
+    printf '%s\n' "$HTTP_BODY"
+  else
+    jq_emit out "$HTTP_BODY" table_text
+    printf '\n'
+    papers_to_cite "$HTTP_BODY" .citations
+  fi
 }
 
 tell_submitted() { # tell_submitted out|err
@@ -657,6 +800,7 @@ command_describe() {
 
 command_check() {
   read_request "${ARGS[1]}"
+  read_files
   check_request "${ARGS[0]}"
   if [ "$OPT_JSON" = 1 ]; then printf '%s\n' "$HTTP_BODY"; else printf '%s\n' "$VALID"; fi
   return 0
@@ -664,16 +808,26 @@ command_check() {
 
 command_submit() {
   read_request "${ARGS[1]}"
+  read_files
   submit_request "${ARGS[0]}"
-  tell_submitted out
+  if [ "$ANSWERED_AT_ONCE" = 1 ]; then tell_table; else tell_submitted out; fi
   return 0
 }
 
-command_status() {
+# The query of a status request: how long to hold the answer, and which part of the log to give.
+status_query() {
   local query=''
-  if [ -n "$OPT_WAIT" ]; then query="?wait=$OPT_WAIT"; fi
-  api GET "$(job_path "${ARGS[0]}" "$query")" 200
-  if [ "$OPT_JSON" = 1 ]; then printf '%s\n' "$HTTP_BODY"; else jq_emit out "$HTTP_BODY" status_text; fi
+  if [ -n "$OPT_WAIT" ]; then query+="${query:+&}wait=$OPT_WAIT"; fi
+  if [ "$OPT_LOGS" = 1 ]; then query+="${query:+&}logs=true"; fi
+  if [ -n "$OPT_PART" ]; then query+="${query:+&}part=$(segment "$OPT_PART")"; fi
+  if [ -n "$OPT_TAIL" ]; then query+="${query:+&}tail=$(segment "$OPT_TAIL")"; fi
+  if [ -n "$OPT_OFFSET" ]; then query+="${query:+&}offset=$(segment "$OPT_OFFSET")"; fi
+  printf '%s' "${query:+?}$query"
+}
+
+command_status() {
+  api GET "$(job_path "${ARGS[0]}" "$(status_query)")" 200
+  if [ "$OPT_JSON" = 1 ]; then printf '%s\n' "$HTTP_BODY"; else jq_emit out "$HTTP_BODY" 'status_text + logs_text'; fi
   if [ "$(jq_value "$HTTP_BODY" '.status | text')" = failed ]; then return 5; fi
   return 0
 }
@@ -757,9 +911,14 @@ command_run() {
   local stream=out
   if [ "$OPT_JSON" = 1 ]; then stream=err; fi
   read_request "${ARGS[1]}"
+  read_files
   check_request "${ARGS[0]}"
   emit "$stream" "$VALID"$'\n'
   submit_request "${ARGS[0]}"
+  if [ "$ANSWERED_AT_ONCE" = 1 ]; then
+    tell_table
+    return 0
+  fi
   tell_submitted "$stream"
   follow "$JOB_ID" "$stream"
   show_results "$JOB_ID"

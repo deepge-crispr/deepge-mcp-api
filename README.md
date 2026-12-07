@@ -56,6 +56,37 @@ Your browser opens the site's sign-in, and then a page that asks whether the app
 
 The scripts take the address in `DEEPGE_SITE` and an access token in `DEEPGE_TOKEN`, and on a site with sign-in they stop without a token. They do not sign in by themselves: a token comes from the same sign-in, which a program has to be built to complete, and the **Signing in** section of the site's MCP/API page says what that takes. If you have no token, run the job through Claude Code or Codex instead, which sign in for you.
 
+## Tools
+
+The MCP endpoint offers six tools. `list_web_servers` is where to start, and the id it gives names the web server in every other call.
+
+| Tool | What it does |
+| - | - |
+| `list_web_servers()` | The web servers of DeepGE with their ids, what each is for and whether it can be run. |
+| `describe_web_server(web_server)` | Everything needed to run one web server: its inputs (options, ranges, the choices each depends on), presets, ready-made example requests, the limits, the papers to cite, and the text the website shows a visitor about it. |
+| `submit_job(web_server, inputs, preset?, dry_run?, offset?, limit?, find?, sort_by?, descending?)` | Submit a job, or check a request without submitting it (`dry_run` true, free): a request that cannot be taken is refused with every input to correct. |
+| `get_job_status(job_id, wait?, logs?, part?, tail?, offset?)` | Where a job stands. With `wait` (seconds, at most 25) the answer is held until the job is done or the time is up; with `logs` it also carries what the job printed. |
+| `get_job_results(job_id, preview_lines?, preview_chars?)` | The files a job produced with download links, the first lines of each table, and the papers to cite. |
+| `get_citations(web_server?, job_id?)` | The references to cite, as a list to copy and as BibTeX: for DeepGE itself with no argument, for a web server, or for a job, which adds the papers of the options it used. |
+
+An input written with `?` is optional. `submit_job` is the only tool that starts anything: the other five read, and so does `submit_job` with `dry_run` true. An assistant may show the tools with a prefix, such as `mcp__deepge__`.
+
+`offset`, `limit`, `find`, `sort_by` and `descending` belong to a web server that shows published data (`describe_web_server` says `answers_at_once`): it runs no job, and the answer holds the table its search shows. `limit` gives 100 rows unless asked, at most 10000.
+
+A job goes in five steps:
+
+1. `list_web_servers`, then `describe_web_server` for the one that fits.
+2. `submit_job` with `dry_run` true, until the request is valid.
+3. `submit_job`, which gives the `job_id`.
+4. `get_job_status` with `wait`, repeated while `done` is false.
+5. `get_job_results`.
+
+A `job_id` may also be the id of a stored example, which `describe_web_server` lists under `sample_outputs`: `get_job_status`, `get_job_results` and `get_citations` read it as they read a job, and an example is kept permanently.
+
+When a client connects, the server sends its own instructions: the rule on citing, how to run a web server, and the limits. The skill of the kit tells the assistant to follow them.
+
+The endpoint is Streamable HTTP: one JSON-RPC message in each POST, one JSON answer. There is no session and no stream, so `GET` and `DELETE` on the endpoint answer 405. The server offers tools and nothing else: a client finds no resources and no prompts.
+
 ## Scripts
 
 The REST interface of the site, `https://deepcrispr.info/api/v1`, needs no MCP. The [`scripts/`](scripts/) folder has a program for it in Python, shell, R and JavaScript. They have the same command line and say the same words. The scripts use `https://deepcrispr.info` unless `DEEPGE_SITE` names another site; [A site with sign-in](#a-site-with-sign-in) says what a site that asks for a sign-in needs. Each one runs a web server, follows the job and writes the result files to a folder. The site says which web servers exist, so list them, read what one takes, and run it:
@@ -73,17 +104,38 @@ They end with the papers to cite. Besides a job, they cover the three things a r
 
 [`skills/deepge/references/rest.md`](skills/deepge/references/rest.md) has the calls in short. Any other language can call the same routes.
 
+## The REST routes
+
+The routes are under `https://deepcrispr.info/api/v1`, and requests and answers are JSON. Each route does what one tool does, and the scripts have a command for it. `workflow_id` in a route is the id of a web server: the routes call a web server a workflow.
+
+| Route | Tool | Script command |
+| - | - | - |
+| `GET /` | `get_citations` with no argument, and the steps, the limits, the links and the papers of the site | `cite` |
+| `GET /workflows` | `list_web_servers` | `servers` |
+| `GET /workflows/{workflow_id}` | `describe_web_server` | `describe <web_server>` |
+| `POST /workflows/{workflow_id}/jobs` | `submit_job`, and a file as a part of the request | `check`, `submit` and `run` |
+| `GET /jobs/{job_id}` | `get_job_status` | `status` and `wait` |
+| `GET /jobs/{job_id}/results` | `get_job_results` | `results` |
+| `GET /workflows/{workflow_id}/citations` | `get_citations` with a web server | `cite <web_server>` |
+| `GET /jobs/{job_id}/citations` | `get_citations` with a job | `cite --job <job_id>` |
+
+A request that cannot be taken answers 422 with every input to correct, a submission that a limit refuses answers 429 with `Retry-After`, and a request larger than the site takes answers 413. [`skills/deepge/references/rest.md`](skills/deepge/references/rest.md) has each answer with its error code.
+
 ## Citing
 
 Every answer with results carries the papers to cite, with an instruction to list them exactly as written and to say that the results were produced with DeepGE. An assistant that follows the instruction ends its answer with those references, and the scripts print them as their last lines. The skill makes that a standing rule, and [`skills/deepge/references/citing.md`](skills/deepge/references/citing.md) describes the block (`must_cite`, `reference_list`, `papers`, `sections`).
 
 Say that the results were produced with DeepGE, and cite the papers of the web servers and the options your job used.
 
-## Limits
+The same papers are files to download. `https://deepcrispr.info/api/citations` is the index, and `/api/citations/<name>.bib`, `.ris` or `.txt` gives one name at a time, as BibTeX, RIS or text for a reference list, which is also what no extension gives. A name is a web server or one paper: `<name>-extra` gives every paper that the options of that web server can pull in, and `<name>-all` gives both.
 
-The site limits how many jobs can be started in a given time. The website's own pages use the same limits. A job that a limit refuses is not counted, and neither is a job refused as wrong. The limits are in the `limits` field of `GET /api/v1/`: `in_words` reads them in one phrase, and `job_submissions` lists each one. A refusal says how long to wait. Results are kept for about three months, and checking a request (`dry_run`) and reading are free.
+## Limits and data
+
+The site limits how many jobs can be started in a given time. The website's own pages use the same limits. A job that a limit refuses is not counted, and neither is a job refused as wrong. The limits are in the `limits` field of `GET /api/v1/`: `in_words` reads them in one phrase, and `job_submissions` lists each one. A refusal says how long to wait. Checking a request (`dry_run`) and reading are free, and a status request is answered within 25 seconds, job done or not. Results are kept for 93 days after the job was submitted, which the answer of `GET /api/v1/` gives as `results_kept_days`.
 
 A request has a size as well, in `limits.request_bytes` of the same answer: at most 1 MB sent as JSON, and at most 32 MB in all for a request that carries files as parts, on `https://deepcrispr.info`. A file larger than the JSON size is sent through the REST interface, which takes the parts; the MCP endpoint carries JSON only.
+
+The inputs of a job go to the DeepGE service, and on a site without sign-in anyone who has a job's id can read its results. The skill asks an assistant to check with you before it sends inputs that are not published.
 
 ## Contents
 

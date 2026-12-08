@@ -8,7 +8,9 @@ The MCP/API belongs to the DeepGE site itself:
 - the REST interface is `/api/v1`
 - the **MCP/API** page of the site, `/api`, describes both and links the OpenAPI schema
 
-This repository holds the client side: a Claude Code plugin, the Codex configuration, one agent skill that tells an assistant how to run a job and how to cite, and scripts that call the REST interface from Python, shell, R and JavaScript.
+This repository holds the client side: a Claude Code plugin, the Codex configuration, one agent skill that tells an assistant how to run a job and how to cite, and scripts that call the REST interface from Python, shell, R and JavaScript. It also holds the code of the MCP server itself, in [`server/`](server/).
+
+`https://deepcrispr.info` needs no registration and no logging in; [A site with sign-in](#a-site-with-sign-in) covers a DeepGE site that is only for verified individuals.
 
 ## Claude Code
 
@@ -146,8 +148,9 @@ The inputs of a job go to the DeepGE service, and on a site without sign-in anyo
 | `skills/deepge/` | The agent skill (Agent Skills format), for Claude Code and Codex: `SKILL.md` and its references on citing and on the REST interface. |
 | `codex/config.toml` | The Codex configuration for the server. |
 | `scripts/` | The REST interface from Python, shell, R and JavaScript, with the same command line in each: `python/`, `shell/`, `r/`, `javascript/` and a `README.md`. |
+| `server/` | The code of the MCP server, which is part of the DeepGE web application and does not run on its own. |
 | `tests/run_scripts.sh` | Tries the scripts against a site, for every language that is installed. It submits jobs only to your own computer unless told otherwise. |
 
 ## License
 
-The kit is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
+The kit and the server code are licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).

@@ -1,6 +1,6 @@
 # The REST interface
 
-A script, or an assistant without MCP, can run DeepGE through the REST interface. It runs the same web servers under the same limits and gives the same answers as the MCP tools, with the papers to cite in each one.
+A script, or an agent without MCP, can run DeepGE through the REST interface. It runs the same web servers under the same limits and gives the same answers as the MCP tools, with the papers to cite in each one.
 
 The kit has scripts that make these calls for you, in Python, shell, R and JavaScript (`scripts/`, with its own `README.md`): `run` checks a request, submits it, waits for the job, writes the result files to a folder and prints the papers to cite. Use the calls below from another language, or to see what the scripts do.
 

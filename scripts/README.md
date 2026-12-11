@@ -1,6 +1,6 @@
 # Scripts
 
-The same program in five languages. Each one runs a web server of a DeepGE site from the command line, follows the job to its end, writes the result files to a folder and prints the papers to cite. They call the REST interface of the site (`<site>/api/v1`) and need no MCP, so an assistant with MCP, an assistant without it and a person at a terminal can all use them. The MCP tools cannot write files to disk. These can.
+The same program in five languages. Each one runs a web server of a DeepGE site from the command line, follows the job to its end, writes the result files to a folder and prints the papers to cite. They call the REST interface of the site (`<site>/api/v1`) and need no MCP, so an agent with MCP, an agent without it and a person at a terminal can all use them. The MCP tools cannot write files to disk. These can.
 
 | Language | File | What it needs |
 | - | - | - |
@@ -160,9 +160,9 @@ A redirect is not followed, because it would carry the request and the token to 
 
 The site limits how many jobs can be started in a given time. The website's own pages use the same limits. A job that a limit refuses is not counted, and neither is a job refused as wrong. The limits are in the `limits` field of `GET <site>/api/v1/`: `in_words` reads them in one phrase, and `job_submissions` lists each one. A refused request is not repeated: wait as long as the message says, then run the command again.
 
-## With an assistant
+## With an agent
 
-The skill of the kit ([`../skills/deepge/SKILL.md`](../skills/deepge/SKILL.md)) points an assistant to these scripts. With MCP, the assistant runs a job through the tools and uses a script when it needs the files on disk. Without MCP it runs the whole job with `run`, and reads the files that `--download` wrote.
+The skill of the kit ([`../skills/deepge/SKILL.md`](../skills/deepge/SKILL.md)) points an agent to these scripts. With MCP, the agent runs a job through the tools and uses a script when it needs the files on disk. Without MCP it runs the whole job with `run`, and reads the files that `--download` wrote.
 
 ## Trying the scripts
 

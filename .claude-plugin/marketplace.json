@@ -1,6 +1,6 @@
 {
   "name": "deepge-crispr",
-  "description": "DeepGE web servers for CRISPR genome editing, for AI assistants",
+  "description": "DeepGE web servers for CRISPR genome editing, for AI agents",
   "owner": {
     "name": "DeepGE"
   },
@@ -9,7 +9,7 @@
       "name": "deepge",
       "displayName": "DeepGE",
       "source": "./",
-      "description": "Use DeepGE, a unified web and MCP genome editing platform, from an AI assistant or a script"
+      "description": "Use DeepGE, a unified web and MCP genome editing platform, from an AI agent or a script"
     }
   ]
 }

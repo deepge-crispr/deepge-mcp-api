@@ -10,7 +10,7 @@ DeepGE is a unified web and MCP genome editing platform. It offers web servers, 
 
 ## Connect
 
-The DeepGE tools are `list_web_servers`, `describe_web_server`, `submit_job`, `get_job_status`, `get_job_results` and `get_citations`. An assistant may show them with a prefix, such as `mcp__deepge__`.
+The DeepGE tools are `list_web_servers`, `describe_web_server`, `submit_job`, `get_job_status`, `get_job_results` and `get_citations`. An agent may show them with a prefix, such as `mcp__deepge__`.
 
 If none of them is available, the DeepGE MCP server is not connected. Run the job with the scripts (below), or tell the user how to add the server. Do not make up results:
 
@@ -62,7 +62,7 @@ This is the part that is easy to leave out and must not be. Every answer with re
 
 ## Scripts
 
-The kit has the REST interface as scripts in four languages: `scripts/python/deepge.py`, `scripts/shell/deepge.sh`, `scripts/r/deepge.R` and `scripts/javascript/deepge.mjs`. They need no MCP, so an assistant with or without MCP can run them, and they do what the MCP tools cannot: write the result files to disk. MCP gives the tools, the scripts give files on disk. Use the language that is installed.
+The kit has the REST interface as scripts in four languages: `scripts/python/deepge.py`, `scripts/shell/deepge.sh`, `scripts/r/deepge.R` and `scripts/javascript/deepge.mjs`. They need no MCP, so an agent with or without MCP can run them, and they do what the MCP tools cannot: write the result files to disk. MCP gives the tools, the scripts give files on disk. Use the language that is installed.
 
 Put the inputs in a file, as in the steps above, and run the whole job:
 

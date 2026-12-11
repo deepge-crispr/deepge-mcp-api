@@ -1,6 +1,6 @@
 # DeepGE MCP/API Client Kit
 
-[DeepGE](https://deepcrispr.info) is a unified web and MCP genome editing platform. With this kit an AI assistant runs its web servers for you when you ask in ordinary words, and a script runs them from a command line. Every result carries the papers to cite: an assistant lists them in its answer, and a script prints them as its last lines.
+[DeepGE](https://deepcrispr.info) is a unified web and MCP genome editing platform. With this kit an AI agent runs its web servers for you when you ask in ordinary words, and a script runs them from a command line. Every result carries the papers to cite: an agent lists them in its answer, and a script prints them as its last lines.
 
 The MCP/API belongs to the DeepGE site itself:
 
@@ -8,15 +8,15 @@ The MCP/API belongs to the DeepGE site itself:
 - the REST interface is `/api/v1`
 - the **MCP/API** page of the site, `/api`, describes both and links the OpenAPI schema
 
-If you use an agent app, start with [An assistant app](#an-assistant-app) and add the platform. If you work in a terminal, [Claude Code](#claude-code), [Codex](#codex) and [Antigravity](#antigravity) need one or two commands, and [Scripts](#scripts) runs a job without an assistant. [Contents](#contents) lists what the repository holds.
+If you use an agent app, start with [An agent app](#an-agent-app) and add the platform. If you work in a terminal, [Claude Code](#claude-code), [Codex](#codex) and [Antigravity](#antigravity) need one or two commands, and [Scripts](#scripts) runs a job without an agent. [Contents](#contents) lists what the repository holds.
 
 `https://deepcrispr.info` needs no registration and no logging in; [A site with sign-in](#a-site-with-sign-in) covers DeepGE sites, including `https://edu.deepcrispr.info`, that are only for verified individuals.
 
-## An assistant app
+## An agent app
 
-You may add this site in the agent app's own settings. Where an app has a marketplace, it also brings the skill that tells the assistant how to run a job. In an organization an administrator may have to allow adding the capability first.
+You may add this site in the agent app's own settings. Where an app has a marketplace, it also brings the skill that tells the agent how to run a job. In an organization an administrator may have to allow adding the capability first.
 
-When the steps for your app are done, ask the assistant to use the DeepGE genome editing tool you added.
+When the steps for your app are done, ask the agent to use the DeepGE genome editing tool you added.
 
 ### Claude
 
@@ -193,13 +193,13 @@ qwen mcp add --scope user --transport http deepge https://deepcrispr.info/mcp
 
 While `https://deepcrispr.info` does not require logging in, a DeepGE site that is only for verified individuals (`https://edu.deepcrispr.info`, for example) requires logging in. Use the address of the site in place of `https://deepcrispr.info`, and sign in once:
 
-- An assistant app: add a custom connector with `<address of the site>/mcp`, choose to sign in, and choose automatic registration if the app asks how it identifies itself.
+- An agent app: add a custom connector with `<address of the site>/mcp`, choose to sign in, and choose automatic registration if the app asks how it identifies itself.
 - Claude Code: `claude mcp add --transport http deepge <address of the site>/mcp`, then `claude mcp login deepge`.
 - Codex: `codex mcp add deepge --url <address of the site>/mcp`, then `codex mcp login deepge`.
 
 The commands add the server alone, because the plugins of Claude Code, Codex and Antigravity always use `https://deepcrispr.info`.
 
-Your browser opens the site's sign-in, and then a page that asks whether the application may use DeepGE for you. The assistant acts as you: it sees your jobs, and the site's limits on jobs apply to it. Access ends after a time without use, which the MCP/API page of the site states, or when you are removed from the list of verified people.
+Your browser opens the site's sign-in, and then a page that asks whether the application may use DeepGE for you. The agent acts as you: it sees your jobs, and the site's limits on jobs apply to it. Access ends after a time without use, which the MCP/API page of the site states, or when you are removed from the list of verified people.
 
 The scripts take the address in `DEEPGE_SITE` and an access token in `DEEPGE_TOKEN`, and on a site with sign-in they stop without a token. They do not sign in by themselves: a token comes from the same sign-in, which a program has to be built to complete, and the **Signing in** section of the site's MCP/API page says what that takes. If you have no token, run the job through Claude Code or Codex instead, which sign in for you.
 
@@ -216,7 +216,7 @@ The MCP endpoint offers six tools. `list_web_servers` is where to start, and the
 | `get_job_results(job_id, preview_lines?, preview_chars?)` | The files a job produced with download links, the first lines of each table, and the papers to cite. |
 | `get_citations(web_server?, job_id?)` | The references to cite, as a list to copy and as BibTeX: for DeepGE itself with no argument, for a web server, or for a job, which adds the papers of the options it used. |
 
-An input written with `?` is optional. `submit_job` is the only tool that starts anything: the other five read, and so does `submit_job` with `dry_run` true. An assistant may show the tools with a prefix, such as `mcp__deepge__`.
+An input written with `?` is optional. `submit_job` is the only tool that starts anything: the other five read, and so does `submit_job` with `dry_run` true. An agent may show the tools with a prefix, such as `mcp__deepge__`.
 
 `offset`, `limit`, `find`, `sort_by` and `descending` belong to a web server that shows published data (`describe_web_server` says `answers_at_once`): it runs no job, and the answer holds the table its search shows. `limit` gives 100 rows unless asked, at most 10000.
 
@@ -230,7 +230,7 @@ A job goes in five steps:
 
 A `job_id` may also be the id of a stored example, which `describe_web_server` lists under `sample_outputs`: `get_job_status`, `get_job_results` and `get_citations` read it as they read a job, and an example is kept permanently.
 
-When a client connects, the server sends its own instructions: the rule on citing, how to run a web server, and the limits. The skill of the kit tells the assistant to follow them.
+When a client connects, the server sends its own instructions: the rule on citing, how to run a web server, and the limits. The skill of the kit tells the agent to follow them.
 
 The endpoint is Streamable HTTP: one JSON-RPC message in each POST, one JSON answer. There is no session and no stream, so `GET` and `DELETE` on the endpoint answer 405. The server offers tools and nothing else: a client finds no resources and no prompts.
 
@@ -270,7 +270,7 @@ A request that cannot be taken answers 422 with every input to correct, a submis
 
 ## Citing
 
-Every answer with results carries the papers to cite, with an instruction to list them exactly as written and to say that the results were produced with DeepGE. An assistant that follows the instruction ends its answer with those references, and the scripts print them as their last lines. The skill makes that a standing rule, and [`skills/deepge/references/citing.md`](skills/deepge/references/citing.md) describes the block (`must_cite`, `reference_list`, `papers`, `sections`). The description of a web server, a check and a submission carry the same papers in `citations` with `reference_list`, and their instruction says that no results have come back yet: list the references when you report results, not before.
+Every answer with results carries the papers to cite, with an instruction to list them exactly as written and to say that the results were produced with DeepGE. An agent that follows the instruction ends its answer with those references, and the scripts print them as their last lines. The skill makes that a standing rule, and [`skills/deepge/references/citing.md`](skills/deepge/references/citing.md) describes the block (`must_cite`, `reference_list`, `papers`, `sections`). The description of a web server, a check and a submission carry the same papers in `citations` with `reference_list`, and their instruction says that no results have come back yet: list the references when you report results, not before.
 
 Say that the results were produced with DeepGE, and cite the papers of the web servers and the options your job used.
 
@@ -282,7 +282,7 @@ The site limits how many jobs can be started in a given time. The website's own 
 
 A request has a size as well, in `limits.request_bytes` of the same answer: at most 1 MB sent as JSON, and at most 32 MB in all for a request that carries files as parts, on `https://deepcrispr.info`. A file larger than the JSON size is sent through the REST interface, which takes the parts; the MCP endpoint carries JSON only.
 
-The inputs of a job go to the DeepGE service, and on a site without sign-in anyone who has a job's id can read its results. The skill asks an assistant to check with you before it sends inputs that are not published.
+The inputs of a job go to the DeepGE service, and on a site without sign-in anyone who has a job's id can read its results. The skill asks an agent to check with you before it sends inputs that are not published.
 
 ## Contents
 

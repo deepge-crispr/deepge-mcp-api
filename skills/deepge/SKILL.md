@@ -1,7 +1,7 @@
 ---
 name: deepge
 license: Apache-2.0
-description: Runs the web servers of DeepGE, a genome editing platform, through the DeepGE MCP/API, follows the job to its end and reports the results with the papers that must be cited. Use when the user names DeepGE or one of its web servers, or wants to run a genome editing analysis on DeepGE.
+description: Runs the web servers of DeepGE, a unified web and MCP genome editing platform, through the DeepGE MCP/API, follows the job to its end and reports the results with the papers that must be cited. Use when the user names DeepGE or one of its web servers, or wants to run a genome editing analysis on DeepGE.
 ---
 
 # DeepGE

@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "deepge": {
+    "DeepGE": {
       "type": "http",
       "url": "https://deepcrispr.info/mcp"
     }

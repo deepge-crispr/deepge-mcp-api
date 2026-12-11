@@ -1,6 +1,6 @@
 # Scripts
 
-The same program in four languages. Each one runs a web server of a DeepGE site from the command line, follows the job to its end, writes the result files to a folder and prints the papers to cite. They call the REST interface of the site (`<site>/api/v1`) and need no MCP, so an assistant with MCP, an assistant without it and a person at a terminal can all use them. The MCP tools cannot write files to disk. These can.
+The same program in five languages. Each one runs a web server of a DeepGE site from the command line, follows the job to its end, writes the result files to a folder and prints the papers to cite. They call the REST interface of the site (`<site>/api/v1`) and need no MCP, so an assistant with MCP, an assistant without it and a person at a terminal can all use them. The MCP tools cannot write files to disk. These can.
 
 | Language | File | What it needs |
 | - | - | - |
@@ -8,8 +8,9 @@ The same program in four languages. Each one runs a web server of a DeepGE site 
 | Shell | [`shell/deepge.sh`](shell/deepge.sh) | `bash`, `curl` and `jq` |
 | R | [`r/deepge.R`](r/deepge.R) | R with the packages `httr2` and `jsonlite` |
 | JavaScript | [`javascript/deepge.mjs`](javascript/deepge.mjs) | Node.js, nothing else |
+| PowerShell | [`powershell/deepge.ps1`](powershell/deepge.ps1) | PowerShell, which comes with Windows |
 
-The four have the same commands, print the same words and end with the same exit codes. Any other language can call the same routes. The site publishes what they are:
+The five have the same commands, print the same words and end with the same exit codes. Any other language can call the same routes. The site publishes what they are:
 
 - the OpenAPI schema, `<site>/api/v1/openapi.json`
 - the reference page, `<site>/api/v1/docs`
@@ -32,7 +33,7 @@ The site says which web servers exist and what each one takes, so ask it. In the
 
 3. Write the inputs in a file, `inputs.json`, from that answer: the `inputs` of an example, changed to what you want to run. The file is a JSON object such as `{"<input>": "<value>"}`.
 
-4. Check the request. A request that cannot be run is refused with every input to correct. Where an input takes a choice that the site works out from the others, the options are listed: add one of them to the file and check again. Then run it with a folder for the files. Any of the four does it:
+4. Check the request. A request that cannot be run is refused with every input to correct. Where an input takes a choice that the site works out from the others, the options are listed: add one of them to the file and check again. Then run it with a folder for the files. Any of the five does it:
 
    ```bash
    deepge check <web_server> inputs.json
@@ -40,11 +41,14 @@ The site says which web servers exist and what each one takes, so ask it. In the
    bash shell/deepge.sh run <web_server> inputs.json --download results
    Rscript r/deepge.R run <web_server> inputs.json --download results
    node javascript/deepge.mjs run <web_server> inputs.json --download results
+   powershell -NoProfile -ExecutionPolicy Bypass -File powershell\deepge.ps1 run <web_server> inputs.json --download results
    ```
 
 `run` checks the request, submits it, waits for the job, shows the results, writes every file to the folder and ends with the papers to cite. It stops at the first step that fails, with the exit code of that step.
 
 In R, the functions can be used after `source("r/deepge.R")`: `deepge_main(c("servers"))` does what `Rscript r/deepge.R servers` does and gives back the exit code.
+
+In PowerShell, `-ExecutionPolicy Bypass` runs a downloaded script file without changing a setting of your computer. With PowerShell 7 the command is `pwsh`.
 
 ## The commands
 

@@ -4,6 +4,11 @@
   "displayName": "DeepGE",
   "version": "0.1.0",
   "description": "Run the web servers of DeepGE, a unified web and MCP genome editing platform, from Antigravity. Every result comes with the papers to cite.",
+  "suggestedPrompts": [
+    "Design guide RNAs for my target sequence and rank them by predicted efficiency.",
+    "Which web servers can plan a prime edit for my mutation, and what does each one need?",
+    "Predict how well a base editor can correct this mutation, and give me the papers to cite."
+  ],
   "author": {
     "name": "DeepGE",
     "url": "https://deepcrispr.info"
@@ -11,5 +16,9 @@
   "homepage": "https://deepcrispr.info/api",
   "repository": "https://github.com/deepge-crispr/deepge-mcp-api",
   "license": "Apache-2.0",
-  "keywords": ["crispr", "genome-editing", "mcp"]
+  "keywords": [
+    "crispr",
+    "genome-editing",
+    "mcp"
+  ]
 }

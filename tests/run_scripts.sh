@@ -13,8 +13,9 @@
 # once with exit code 4. Start the local site with RATE_LIMITS set high for the first kind, and
 # without it for the second.
 #
-# The programs are found on the PATH: python3 for Python, Rscript (with httr2 and jsonlite) for R and node for JavaScript; bash, curl and
-# jq are needed by the shell version and by this test. A language that is not installed is skipped. The exit code is 1 when a case failed.
+# The programs are found on the PATH: python3 for Python, Rscript (with httr2 and jsonlite) for R, node for JavaScript and pwsh (PowerShell 7),
+# or else powershell (Windows PowerShell 5.1), for PowerShell; bash, curl and jq are needed by the shell version and by this test. A language
+# that is not installed is skipped. The exit code is 1 when a case failed.
 set -u
 
 REALLY=0
@@ -74,8 +75,20 @@ if command -v node > /dev/null 2>&1 && node -e 'process.exit(typeof fetch === "f
 else
   skip js all "node with fetch is not installed"
 fi
+POWERSHELL=''
+for candidate in pwsh powershell; do
+  if command -v "$candidate" > /dev/null 2>&1 && "$candidate" -NoProfile -Command "if (\$PSVersionTable.PSVersion -ge [version]'5.1') { exit 0 } else { exit 1 }" > /dev/null 2>&1; then
+    POWERSHELL=$candidate
+    break
+  fi
+done
+if [ -n "$POWERSHELL" ]; then
+  LANGS+=(powershell)
+else
+  skip powershell all "pwsh (PowerShell 7) or powershell (Windows PowerShell 5.1) is not installed"
+fi
 
-# DEEPGE_TEST_ONLY="python r" tries only the languages named
+# DEEPGE_TEST_ONLY="python r" tries only the languages named: python, shell, r, js and powershell
 if [ -n "${DEEPGE_TEST_ONLY-}" ]; then
   KEPT=()
   for l in "${LANGS[@]}"; do case " $DEEPGE_TEST_ONLY " in *" $l "*) KEPT+=("$l") ;; esac; done
@@ -88,6 +101,7 @@ command_of() {
     shell) CMD=(bash "$KIT/scripts/shell/deepge.sh") ;;
     r) CMD=(Rscript "$KIT/scripts/r/deepge.R") ;;
     js) CMD=(node "$KIT/scripts/javascript/deepge.mjs") ;;
+    powershell) CMD=("$POWERSHELL" -NoProfile -ExecutionPolicy Bypass -File "$KIT/scripts/powershell/deepge.ps1") ;;
   esac
 }
 

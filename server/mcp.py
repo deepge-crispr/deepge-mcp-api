@@ -71,8 +71,8 @@ What this is: {about}
 
 How to run one:
 1. list_web_servers: choose a web server by its id (its tagline says what it does).
-2. describe_web_server(web_server): the inputs (names, options, ranges, and shown_when, the choices that make an input show), must_provide, presets and examples, which are ready requests to adapt. `help`, `more_information` and `about` are the website's own words: the help page on the form and the results, the notes under More information, and the About page on the web server itself. Use only the input names and option values listed there, and ask the user for what the request depends on{asked} instead of guessing it.
-3. submit_job(web_server, inputs, dry_run=true) checks the request for free and lists every input to correct. Leave an input that says candidates_found_in out of the request: the answer lists the candidates found in the input it names. Pick the one the user means, and ask when it is unclear. Then submit_job with dry_run=false runs the job and returns its job_id.
+2. describe_web_server(web_server): the inputs (names, options, ranges, and shown_when, the choices that make an input show), must_provide, presets and examples, which are ready requests to adapt. `help`, `more_information` and `about` are the website's own words: the help page on the form and the results, the notes under More information, and the About page on the web server itself. Use only the input names and option values listed there, and ask the user for what the request depends on{asked} instead of guessing it. Ask only for what the user has not given: where an input says in which form the target is given, its options are the forms the web server takes, so keep the form the user used, a name or an identifier in place of a sequence, and shown_when then says which inputs that form asks for. must_provide is what the form asks for as it opens, not the only way to run the web server. A target given by name or by identifier needs no separate tool to look it up: the web server takes it as an input.
+3. submit_job(web_server, inputs) runs the job and answers with its job_id. Take the id from that answer and never make one up. A request the user has given in full can go straight to a submission: a request that cannot be run is refused with every input to correct, and nothing is submitted and nothing counted. submit_job with dry_run=true makes the same check for free and runs nothing: use it when a request is still in doubt. Leave an input that says candidates_found_in out of the request: the answer lists the candidates found in the input it names. Pick the one the user means, and ask when it is unclear.
 4. get_job_status(job_id, wait={service.MAX_WAIT_SECONDS}), repeated while done is false. A job usually starts after a wait of {JOB_START_WAIT} and then runs from seconds to many minutes.
 5. get_job_results(job_id): the files with download links, the first lines of each table and the papers to cite. A job in several parts has results as soon as one part has succeeded; complete says whether all have.
 get_citations gives the references, with BibTeX, for DeepGE, a web server or a job.
@@ -132,11 +132,11 @@ def _tools() -> list[Tool]:
         ),
         Tool(
             "submit_job", "Submit a job to a web server",
-            "Submit a job, or check a request without submitting it (dry_run=true, free): a request that cannot be taken is refused "
-            "with every input to correct. A submitted job counts against the limits of the website; if a limit refuses, nothing is "
-            "counted: wait retry_after_seconds. A submission returns the job_id, a check the inputs the job would run with. A web "
-            "server that shows published data (describe_web_server says answers_at_once) runs no job: the answer holds the table its "
-            "search shows, or part of it, and the message says which rows came.",
+            "Submit a job, or check a request without submitting it (dry_run=true, free, optional): a request that cannot be taken is "
+            "refused with every input to correct. A submitted job counts against the limits of the website; if a limit refuses, "
+            "nothing is counted: wait retry_after_seconds. A submission returns the job_id; a check starts nothing and returns the "
+            "inputs the job would run with. A web server that shows published data (describe_web_server says answers_at_once) runs no "
+            "job: the answer holds the table its search shows, or part of it, and the message says which rows came.",
             {
                 "web_server": _WEB_SERVER,
                 "inputs": {"type": "object", "description": "One entry for each input to set, by the input's name as "
@@ -270,13 +270,16 @@ def _cached() -> dict[str, Any]:
     return {"ttlMs": CACHE_SECONDS * 1000, "cacheScope": "private" if AUTH_ENABLED else "public"}
 
 
-def _bare(payload: dict[str, Any]) -> dict[str, Any]:
-    """The answer without what its closing block repeats: a block of papers keeps no BibTeX and no list to copy, ``get_citations`` has both."""
+def _bare(payload: dict[str, Any], closed: bool = True) -> dict[str, Any]:
+    """The answer without what its closing block repeats: a block of papers keeps no BibTeX and, when a closing block follows, no list to copy.
+
+    ``get_citations`` has both. An answer with no closing block keeps its list.
+    """
     block = payload.get("citations")
     if not isinstance(block, dict):
         return payload
     papers = [{key: value for key, value in paper.items() if key != "bibtex"} for paper in block.get("papers", [])]
-    return {**payload, "citations": {key: value for key, value in {**block, "papers": papers}.items() if key != "reference_list"}}
+    return {**payload, "citations": {key: value for key, value in {**block, "papers": papers}.items() if not (closed and key == "reference_list")}}
 
 
 def _text(payload: dict[str, Any]) -> str:
@@ -285,7 +288,7 @@ def _text(payload: dict[str, Any]) -> str:
 
 def _length(tool: Tool, payload: dict[str, Any], closing: str | None) -> int:
     """The characters of the answer: its JSON and, when there is one, the closing block."""
-    return len(_text(payload if tool.full_citations else _bare(payload))) + len(closing or "")
+    return len(_text(payload if tool.full_citations else _bare(payload, closing is not None))) + len(closing or "")
 
 
 def _fitted(tool: Tool, payload: dict[str, Any], closing: str | None) -> dict[str, Any]:
@@ -317,11 +320,11 @@ def _fitted(tool: Tool, payload: dict[str, Any], closing: str | None) -> dict[st
 
 
 def tool_result(tool: Tool, payload: dict[str, Any]) -> dict[str, Any]:
-    """What a tool answers: the JSON in one block and, when there are papers to cite, the instruction and the references in the last."""
+    """What a tool answers: the JSON in one block and, when the answer holds results with papers to cite, the instruction and the references in the last."""
     block = payload.get("citations")
     closing = None if tool.full_citations or not isinstance(block, dict) else citations.trailer(block)
     payload = _fitted(tool, payload, closing)
-    content = [{"type": "text", "text": _text(payload if tool.full_citations else _bare(payload))}]
+    content = [{"type": "text", "text": _text(payload if tool.full_citations else _bare(payload, closing is not None))}]
     if closing:
         content.append({"type": "text", "text": closing})
     if sum(len(item["text"]) for item in content) > MAX_RESULT_CHARS:

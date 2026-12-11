@@ -17,21 +17,26 @@ _RULE = "CITATION REQUIRED. In any answer that reports or builds on these result
 INSTRUCTION = _RULE.format("every reference in `reference_list`") + ". The files at `sections[].files` give the same papers for a reference manager."
 # What closes an answer that carries references, in the words that tell the reader what to do with the list that follows.
 TRAILER = _RULE.format("these references") + ":"
+# The instruction of an answer that holds no results yet (the description of a web server, a check, a submission): it carries the references in
+# its own JSON and is not closed by them.
+INSTRUCTION_WITHOUT_RESULTS = "These are the papers to cite, and no results have come back yet. In any answer that reports or builds on results of a job, list every reference in `reference_list` exactly as written, and say that the results were produced with DeepGE. The files at `sections[].files` give the same papers for a reference manager."
 
 
 def trailer(block: dict[str, Any]) -> str | None:
-    """The instruction and the references of ``block`` as the closing lines of an answer, or ``None`` when there is nothing to cite."""
-    return f"{TRAILER}\n\n{block['reference_list']}" if block.get("must_cite") else None
+    """The instruction and the references of ``block`` as the closing lines of an answer, or ``None`` when there is nothing to cite or the
+    answer holds no results yet: its instruction is the one for that case, and the references stay in its JSON."""
+    return f"{TRAILER}\n\n{block['reference_list']}" if block.get("must_cite") and block.get("instruction") == INSTRUCTION else None
 
 
 def _files(name: str, origin: str) -> dict[str, str]:
     return {label: origin + references.address(name, extension) for label, extension in (("text", "txt"), ("ris", "ris"), ("bibtex", "bib"))}
 
 
-def block(workflow, submitted: dict | None, origin: str) -> dict[str, Any]:
+def block(workflow, submitted: dict | None, origin: str, results: bool = True) -> dict[str, Any]:
     """The citation block for ``workflow``: for a job, with the papers its ``submitted`` options pulled in; without, the base papers.
 
-    ``origin`` is the public address of the site (no trailing slash), which the files are addressed from.
+    ``origin`` is the public address of the site (no trailing slash), which the files are addressed from. ``results`` is false for an answer
+    that holds no results yet, whose instruction then says so.
     """
     library = citation_library()
     papers: dict[str, dict[str, Any]] = {}
@@ -51,7 +56,7 @@ def block(workflow, submitted: dict | None, origin: str) -> dict[str, Any]:
     cited = list(papers.values())
     return {
         "must_cite": bool(cited),
-        **({"instruction": INSTRUCTION} if cited else {}),
+        **({"instruction": INSTRUCTION if results else INSTRUCTION_WITHOUT_RESULTS} if cited else {}),
         "reference_list": "\n\n".join(paper["reference"] for paper in cited),
         "papers": cited,
         "sections": sections,

@@ -56,6 +56,8 @@ MAX_WAIT_SECONDS = 25
 POLL_SECONDS = 5
 # What a program is told about when to ask again.
 POLL_AFTER_SECONDS = 15
+# What a check answers beside "valid": that nothing was started, and how to run the request.
+DRY_RUN_MESSAGE = "This was a check, so nothing was started and nothing was counted. Send the same request again without dry_run to run it."
 URL_SECONDS = 3600
 # Tables are shown by their first lines, verbatim: a result table can start with lines that are not its header, so none is re-read.
 PREVIEW_BYTES = 256 * 1024
@@ -251,7 +253,7 @@ async def describe(caller: Caller, name: str) -> dict[str, Any]:
         **({"sample_outputs": _sample_outputs(workflow, caller)} if examples.sample_outputs(workflow) else {}),
         "limits": limits(),
         "links": {"web": caller.link(workflow_path(workflow.id)), "submit": caller.link(f"{API_PATH}/workflows/{workflow.id}/jobs")},
-        "citations": citations.block(workflow, None, caller.origin),
+        "citations": citations.block(workflow, None, caller.origin, results=False),
     }
 
 
@@ -433,17 +435,17 @@ async def _submit(caller: Caller, workflow: Workflow, inputs: Any, preset: Any, 
             422,
             problems=[
                 {"input": problem.input, "label": labels.get(problem.input), "message": problem.message,
-                 **({"options": list(problem.options), "options_total": problem.options_total} if problem.options else {})}
+                 **({"options": list(problem.options), "options_total": problem.options_total} if problem.options else {}),
+                 **({"hint": more} if (more := schema.hint(workflow, resolved.form_data, problem.input)) else {})}
                 for problem in resolved.problems
             ],
         )
     options = summarize_option_values(workflow.inputs, resolved.form_data)
-    expected = citations.block(workflow, options, caller.origin)
     if dry_run:
-        return {"valid": True, "dry_run": True, "web_server": workflow.id, "runs_with": _used(workflow, resolved.form_data),
-                "limits": limits(), "citations": expected}
+        return {"valid": True, "dry_run": True, "message": DRY_RUN_MESSAGE, "web_server": workflow.id, "runs_with": _used(workflow, resolved.form_data),
+                "limits": limits(), "citations": citations.block(workflow, options, caller.origin, results=False)}
     if lookup.supports(workflow):
-        return await _lookup_answer(caller, workflow, resolved, expected, window, max_table_chars)
+        return await _lookup_answer(caller, workflow, resolved, citations.block(workflow, options, caller.origin), window, max_table_chars)
 
     result = await JobController.submit_limited(
         workflow, resolved.form_data, resolved.uploaded_files, caller.user_info, client_ip=caller.ip
@@ -472,7 +474,7 @@ async def _submit(caller: Caller, workflow: Workflow, inputs: Any, preset: Any, 
         "message": f"Your job was submitted. A job usually starts after a wait of {JOB_START_WAIT}.",
         "poll_after_seconds": POLL_AFTER_SECONDS,
         "links": _paths(job_id, caller),
-        "citations": expected,
+        "citations": citations.block(workflow, options, caller.origin, results=False),
     }
 
 

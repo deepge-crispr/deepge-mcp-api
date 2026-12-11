@@ -20,7 +20,7 @@ from ..form_values import Problem, coerce_requested, example_values
 from ..input_states import default_form_data, sub_workflow_enabled, visible_inputs
 from ..job_controller import NO_ANALYSIS_ENABLED
 from ..utils import run_io_bound
-from ..workflow.models import ConditionalExample, ExampleInputsConfig, Input, Workflow
+from ..workflow.models import ConditionalExample, ExampleInputsConfig, Input, Workflow, as_text
 
 # The most text one text input takes; a long text (a sequence, a list) is held to the size of the request instead.
 MAX_TEXT = 4096
@@ -30,6 +30,13 @@ MAX_LISTED = 12
 MAX_CANDIDATES = 200
 # Names a request may not set: the job's own identifier is made by the server.
 RESERVED = ("job_id",)
+# What is said of an input that shows only for certain choices: in a refusal when it is missing, and beside ``must_provide``.
+# ``{when}`` is the choices that show the input, in the words of the form; ``{choices}`` the inputs that decide, each with the values
+# a request can send; ``{web_server}`` the id of the web server.
+HINT = "This input applies only when {when}. Other values of {choices} ask for other inputs, which the description of '{web_server}' lists, each with the `shown_when` that says which choices show it."
+MUST_PROVIDE_NOTE = "`must_provide` is what the form of '{web_server}' asks for as it opens, with no choice of {choices} changed. Other values of those inputs ask for other inputs instead, and each input's `shown_when` says which choices show it."
+# A text input given a value that is neither text nor a number; ``{name}`` is the input.
+NOT_TEXT = "'{name}' takes text or a number, not true or false, a list or an object: send the value as text."
 
 # How an input is named to a program: the kind of value it takes, not the widget the page draws for it.
 _KINDS = {
@@ -72,6 +79,45 @@ def _condition_words(workflow: Workflow, visible_if: Mapping[str, Any]) -> str:
         shown = [labels.get(str(item), str(item)) for item in (wanted if isinstance(wanted, list) else [wanted])]
         parts.append(f"{controller.label if controller else name} is {shown[0] if len(shown) == 1 else 'one of ' + ', '.join(shown)}")
     return " and ".join(parts)
+
+
+def _values_of(controller: Input | None) -> list[str]:
+    """What a request can send for an input that decides which others show: the keys of its options, or true and false for a switch."""
+    if controller is None:
+        return []
+    if controller.field_type in ("checkbox", "toggle"):
+        return ["true", "false"]
+    return list(controller.option_labels())
+
+
+def _choices_words(workflow: Workflow, names: list[str]) -> str:
+    """The inputs that decide what shows, each with the values a request can send: ``input_format`` (FASTA, Gene Symbol) and ``species`` (Human, Mouse)."""
+    by_name = {inp.name: inp for inp in workflow.inputs}
+    parts = []
+    for name in names:
+        values = _values_of(by_name.get(name))
+        parts.append(f"`{name}` ({', '.join(values)})" if values else f"`{name}`")
+    return ", ".join(parts[:-1]) + (" and " if len(parts) > 1 else "") + parts[-1] if parts else ""
+
+
+def hint(workflow: Workflow, form_data: Mapping[str, Any], name: str) -> str | None:
+    """What more to tell the sender about an input in trouble that the form shows now only because of the choices made, or ``None``.
+
+    An input the choices hide is explained already, in the problem itself.
+    """
+    inp = next((candidate for candidate in workflow.inputs if candidate.name == name), None)
+    if inp is None or not inp.visible_if or name not in visible_inputs(workflow, dict(form_data)):
+        return None
+    return HINT.format(when=_condition_words(workflow, inp.visible_if), choices=_choices_words(workflow, list(inp.visible_if)), web_server=workflow.id)
+
+
+def must_provide_note(workflow: Workflow, names: list[str]) -> str | None:
+    """What to add beside ``must_provide`` when some of its inputs show only for certain choices, or ``None`` when none does."""
+    by_name = {inp.name: inp for inp in workflow.inputs}
+    deciding = list(dict.fromkeys(name for asked in names if (inp := by_name.get(asked)) for name in (inp.visible_if or {})))
+    if not deciding:
+        return None
+    return MUST_PROVIDE_NOTE.format(choices=_choices_words(workflow, deciding), web_server=workflow.id)
 
 
 def describe_input(workflow: Workflow, inp: Input) -> dict[str, Any] | None:
@@ -164,7 +210,8 @@ def describe(workflow: Workflow) -> dict[str, Any]:
         "submittable": why_not is None,
         **({"not_submittable_because": why_not} if why_not else {}),
         **({"answers_at_once": True} if lookup.supports(workflow) else {}),
-        "must_provide": must_provide(workflow),
+        "must_provide": (needed := must_provide(workflow)),
+        **({"must_provide_note": note} if (note := must_provide_note(workflow, needed)) else {}),
         "inputs": [entry for entry in (describe_input(workflow, inp) for inp in workflow.inputs) if entry],
         "presets": workflow.presets or {},
         "examples": examples(workflow) if why_not is None else [],
@@ -263,6 +310,7 @@ def _explained(inp: Input, problem: Problem) -> Problem:
 
 def _read(workflow: Workflow, asked: Mapping[str, Any], preset: str | None) -> Resolved:
     """The form as the preset and the request leave it, with a problem for each value an input does not take."""
+    asked = {name: raw for name, raw in asked.items() if raw is not None}   # nothing sent for an input leaves it as it is
     resolved = Resolved()
     by_name = {inp.name: inp for inp in workflow.inputs}
     presets = workflow.presets or {}
@@ -289,10 +337,13 @@ def _read(workflow: Workflow, asked: Mapping[str, Any], preset: str | None) -> R
         elif inp.field_type == "aggrid":
             _take_table_choice(inp, raw, resolved)
         elif _filled_by_page(inp) or inp.field_type == "text":
-            if isinstance(raw, str) and len(raw) <= MAX_TEXT:
-                resolved.form_data[name] = raw
-            else:
+            text = as_text(raw)
+            if text is None:
+                resolved.problems.append(Problem(name, NOT_TEXT.format(name=name)))
+            elif len(text) > MAX_TEXT:
                 resolved.problems.append(Problem(name, f"'{name}' takes text of up to {MAX_TEXT} characters; a longer text goes in a long text input."))
+            else:
+                resolved.form_data[name] = text
         else:
             settable[name] = raw
     if preset is not None and preset not in presets:

@@ -73,6 +73,23 @@ In the Gemini web app:
 6. Choose **Connect**.
 7. In a chat, type `@` and choose the app you added.
 
+### Cherry Studio
+
+In the Cherry Studio desktop app:
+
+1. Choose the gear at the bottom left, then **MCP** under **Extensions**.
+2. Choose **Add** at the top right, then **Quick Create**.
+3. Enter `DeepGE` as the **Name**, and leave **Description** empty.
+4. For **Type**, choose **Streamable HTTP (streamableHttp)**.
+5. Enter `https://deepcrispr.info/mcp` as the **URL**, and leave **Advanced** closed.
+6. Choose **Add**.
+7. On the page that opens, turn on the switch at the top right. The badge turns from **Disabled** to **Connected**.
+8. In a chat, choose **+** in the message box, then **MCP**, then **DeepGE**, which is then marked **Selected**.
+
+For an agent, open the **Work** view, right-click the agent and choose **Edit Agent**, then open **MCP servers** and turn on the switch beside **DeepGE**.
+
+A chat or an agent needs a model that the app can use with tools, and the app asks for one when it first starts.
+
 ## Claude Code
 
 Claude Code runs in the **Code** tab of the Claude desktop app and in a terminal. Type these in Claude Code's message box:

@@ -93,7 +93,7 @@ An assistant app adds DeepGE by clicking. The marketplace route also brings the 
 
 - In Claude, open Plugins, choose Add, then Add marketplace, enter `deepge-crispr/deepge-mcp-api`, and add the plugin deepge.
 - Or in Claude, under Customize, then Connectors, add `https://deepcrispr.info/mcp` as a custom connector and choose No sign-in.
-- In ChatGPT on the web, open Plugins, add a custom MCP server with that address, and choose No authentication.
+- In ChatGPT on the web, open Plugins, add a custom MCP server: a name, that address under Connection, and No authentication.
 - In the Gemini web app, open Settings, then Connected Apps, and add a custom app with that address.
 
 In an organization an administrator may have to allow this first.

@@ -8,7 +8,7 @@ The MCP/API belongs to the DeepGE site itself:
 - the REST interface is `/api/v1`
 - the **MCP/API** page of the site, `/api`, describes both and links the OpenAPI schema
 
-If you use Claude, ChatGPT or Gemini, start with [An assistant app](#an-assistant-app) and add the site by clicking. If you work in a terminal, [Claude Code](#claude-code), [Codex](#codex) and [Antigravity](#antigravity) need one or two commands, and [Scripts](#scripts) runs a job without an assistant. [Contents](#contents) lists what the repository holds.
+If you use Claude, ChatGPT or Gemini, start with [An assistant app](#an-assistant-app) and add the platform. If you work in a terminal, [Claude Code](#claude-code), [Codex](#codex) and [Antigravity](#antigravity) need one or two commands, and [Scripts](#scripts) runs a job without an assistant. [Contents](#contents) lists what the repository holds.
 
 `https://deepcrispr.info` needs no registration and no logging in; [A site with sign-in](#a-site-with-sign-in) covers a DeepGE site that is only for verified individuals.
 
@@ -16,7 +16,7 @@ If you use Claude, ChatGPT or Gemini, start with [An assistant app](#an-assistan
 
 You add this site to Claude, ChatGPT or Gemini in the app's own settings, without typing a command. Where an app has a marketplace, that is the shorter way, and it also brings the skill that tells the assistant how to run a job.
 
-When the steps for your app are done, ask the assistant to use the DeepGE genome editing tool you added.
+When the steps for your app are done, ask the assistant to use the DeepGE genome editing tool you added. In an organization an administrator may have to allow adding the capability first.
 
 ### Claude
 
@@ -59,10 +59,6 @@ In the Gemini web app:
 1. Open **Settings**, then **Connected Apps**.
 2. Choose **Add a custom app**.
 3. Enter `https://deepcrispr.info/mcp`, then choose **Next**.
-
-Google documents custom apps for a personal Google account, in English, in the US, with **History** on.
-
-In an organization an administrator may have to allow this first.
 
 ## Claude Code
 

@@ -12,6 +12,18 @@ This repository holds the client side: a Claude Code plugin, the Codex configura
 
 `https://deepcrispr.info` needs no registration and no logging in; [A site with sign-in](#a-site-with-sign-in) covers a DeepGE site that is only for verified individuals.
 
+## An assistant app
+
+Claude, ChatGPT and other assistant apps need only the address, not the files of this kit.
+
+1. Look for the app's connectors, also called apps or plugins.
+2. Add a custom connector (a custom MCP server) with `https://deepcrispr.info/mcp`.
+3. When the app asks how the connector signs in, choose no sign-in.
+4. Turn the connector on or choose it in a conversation, then ask for the job.
+5. The app asks before it starts the job, so allow that request.
+
+In a shared workspace, an administrator may have to add the connector.
+
 ## Claude Code
 
 ```bash
@@ -36,18 +48,6 @@ This is the same as the table in [`codex/config.toml`](codex/config.toml), which
 ```bash
 mkdir -p ~/.agents/skills && cp -r skills/deepge ~/.agents/skills/
 ```
-
-## An assistant app
-
-Claude, ChatGPT and other assistant apps need only the address, not the files of this kit.
-
-1. Look for the app's connectors, also called apps or plugins.
-2. Add a custom connector (a custom MCP server) with `https://deepcrispr.info/mcp`.
-3. When the app asks how the connector signs in, choose no sign-in.
-4. Turn the connector on or choose it in a conversation, then ask for the job.
-5. The app asks before it starts the job, so allow that request.
-
-In a shared workspace, an administrator may have to add the connector.
 
 ## Another MCP client
 

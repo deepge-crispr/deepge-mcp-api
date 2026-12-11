@@ -12,6 +12,17 @@ This repository holds the client side: a plugin that Claude Code and Codex both 
 
 `https://deepcrispr.info` needs no registration and no logging in; [A site with sign-in](#a-site-with-sign-in) covers a DeepGE site that is only for verified individuals.
 
+## An assistant app
+
+An assistant app adds DeepGE by clicking. The marketplace route also brings the skill that tells the assistant how to run a job.
+
+- **Claude:** open Plugins, choose Add, then Add marketplace, enter `deepge-crispr/deepge-mcp-api`, and add the plugin deepge.
+- **Claude** again: under Customize, then Connectors, add `https://deepcrispr.info/mcp` as a custom connector and choose No sign-in.
+- **ChatGPT** on the web: open Plugins, choose Add, then Add custom MCP server, enter a name, that address under Connection, and No authentication.
+- **Gemini** in the web app: open Settings, then Connected Apps, and add a custom app with that address.
+
+In an organization an administrator may have to allow this first.
+
 ## Claude Code
 
 Claude Code runs in the Code tab of the Claude desktop app and in a terminal. Type these in Claude Code's message box:
@@ -37,6 +48,8 @@ claude mcp add --transport http deepge https://deepcrispr.info/mcp
 ```
 
 ## Codex
+
+Codex runs in the ChatGPT desktop app and in a terminal. In the app, choose Codex in the menu at the top, which lists Work and Codex.
 
 In a terminal:
 
@@ -66,7 +79,9 @@ mkdir -p ~/.agents/skills && cp -r skills/deepge ~/.agents/skills/
 
 ## Antigravity
 
-1. In the Antigravity App, on the Customizations page, choose Copy Config File Path in the MCP Servers header.
+**Antigravity App**
+
+1. On the Customizations page, choose Copy Config File Path in the MCP Servers header.
 2. Open that file in a text editor and add DeepGE, keeping the other servers.
 
 With DeepGE alone the file reads:
@@ -75,7 +90,9 @@ With DeepGE alone the file reads:
 {"mcpServers": {"deepge": {"serverUrl": "https://deepcrispr.info/mcp"}}}
 ```
 
-The Antigravity CLI, in a terminal:
+**Antigravity CLI**
+
+In a terminal:
 
 ```bash
 agy plugin install https://github.com/deepge-crispr/deepge-mcp-api
@@ -86,17 +103,6 @@ The connection alone:
 ```bash
 agy mcp add deepge https://deepcrispr.info/mcp
 ```
-
-## An assistant app
-
-An assistant app adds DeepGE by clicking. The marketplace route also brings the skill that tells the assistant how to run a job.
-
-- In Claude, open Plugins, choose Add, then Add marketplace, enter `deepge-crispr/deepge-mcp-api`, and add the plugin deepge.
-- Or in Claude, under Customize, then Connectors, add `https://deepcrispr.info/mcp` as a custom connector and choose No sign-in.
-- In ChatGPT on the web, open Plugins, add a custom MCP server: a name, that address under Connection, and No authentication.
-- In the Gemini web app, open Settings, then Connected Apps, and add a custom app with that address.
-
-In an organization an administrator may have to allow this first.
 
 ## Another MCP client
 
@@ -110,9 +116,9 @@ Any client that adds a remote MCP server by its address uses `https://deepcrispr
 
 While `https://deepcrispr.info` does not require logging in, a DeepGE site that is only for verified individuals (`https://edu.deepcrispr.info`, for example) requires logging in. Use the address of the site in place of `https://deepcrispr.info`, and sign in once:
 
+- An assistant app: add a custom connector with `<address of the site>/mcp`, choose to sign in, and choose automatic registration if the app asks how it identifies itself.
 - Claude Code: `claude mcp add --transport http deepge <address of the site>/mcp`, then `claude mcp login deepge`.
 - Codex: `codex mcp add deepge --url <address of the site>/mcp`, then `codex mcp login deepge`.
-- An assistant app: add a custom connector with `<address of the site>/mcp`, choose to sign in, and choose automatic registration if the app asks how it identifies itself.
 
 The commands add the server alone, because the plugins of Claude Code, Codex and Antigravity always use `https://deepcrispr.info`.
 

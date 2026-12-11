@@ -1,6 +1,6 @@
 # DeepGE MCP/API Client Kit
 
-The kit lets an AI assistant or a script run the web servers of [DeepGE](https://deepcrispr.info), a unified web and MCP genome editing platform, through the site's MCP/API. Every result carries the papers to cite: an assistant lists them in its answer, and a script prints them as its last lines.
+[DeepGE](https://deepcrispr.info) is a unified web and MCP genome editing platform. With this kit an AI assistant runs its web servers for you when you ask in ordinary words, and a script runs them from a command line. Every result carries the papers to cite: an assistant lists them in its answer, and a script prints them as its last lines.
 
 The MCP/API belongs to the DeepGE site itself:
 
@@ -8,24 +8,65 @@ The MCP/API belongs to the DeepGE site itself:
 - the REST interface is `/api/v1`
 - the **MCP/API** page of the site, `/api`, describes both and links the OpenAPI schema
 
-This repository holds the client side: a plugin that Claude Code and Codex both read, an Antigravity plugin (`.antigravity-plugin/`), a Gemini CLI extension manifest (`gemini-extension.json`), the Codex configuration, one agent skill that tells an assistant how to run a job and how to cite, and scripts that call the REST interface from Python, shell, R, JavaScript and PowerShell. It also holds the code of the MCP server itself, in [`server/`](server/).
+If you use Claude, ChatGPT or Gemini, start with [An assistant app](#an-assistant-app) and add the site by clicking. If you work in a terminal, [Claude Code](#claude-code), [Codex](#codex) and [Antigravity](#antigravity) need one or two commands, and [Scripts](#scripts) runs a job without an assistant. [Contents](#contents) lists what the repository holds.
 
 `https://deepcrispr.info` needs no registration and no logging in; [A site with sign-in](#a-site-with-sign-in) covers a DeepGE site that is only for verified individuals.
 
 ## An assistant app
 
-An assistant app adds DeepGE by clicking. The marketplace route also brings the skill that tells the assistant how to run a job.
+You add this site to Claude, ChatGPT or Gemini in the app's own settings, without typing a command. Where an app has a marketplace, that is the shorter way, and it also brings the skill that tells the assistant how to run a job.
 
-- **Claude:** open Plugins, choose Add, then Add marketplace, enter `deepge-crispr/deepge-mcp-api`, and add the plugin deepge.
-- **Claude** again: under Customize, then Connectors, add `https://deepcrispr.info/mcp` as a custom connector and choose No sign-in.
-- **ChatGPT** on the web: open Plugins, choose Add, then Add custom MCP server, enter a name, that address under Connection, and No authentication.
-- **Gemini** in the web app: open Settings, then Connected Apps, and add a custom app with that address.
+When the steps for your app are done, ask the assistant to use the DeepGE genome editing tool you added.
+
+### Claude
+
+Start with the marketplace:
+
+1. Open **Plugins** in the sidebar, or **Customize**, then **Plugins**.
+2. Choose **Add**, then **Add marketplace**.
+3. Enter `deepge-crispr/deepge-mcp-api`.
+4. Open the plugin `deepge`, then choose **Add**.
+
+From your next session the plugin is in **Chat** and in the **Code** tab.
+
+Or add a custom connector:
+
+1. Open **Customize**, then **Connectors**.
+2. Choose **Add**, then **Add custom connector**.
+3. Enter `https://deepcrispr.info/mcp`, then choose **Continue**.
+4. Choose **No sign-in**.
+5. Choose **Add**, then **Connect** if shown.
+
+### ChatGPT
+
+On the ChatGPT website:
+
+1. Open **Plugins**.
+2. Choose **Add**, then **Add custom MCP server**.
+3. Enter `DeepGE` as the **Name**, and leave **Description** empty.
+4. Enter `https://deepcrispr.info/mcp` under **Connection**.
+5. For **Authentication**, keep **No authentication**.
+6. Choose **I understand and want to continue**.
+7. Choose **Create as a plugin**, then install the plugin.
+8. In a new chat, type `@` and choose `DeepGE`.
+
+The plugin works in the chat and in **Codex** in the ChatGPT desktop app.
+
+### Gemini
+
+In the Gemini web app:
+
+1. Open **Settings**, then **Connected Apps**.
+2. Choose **Add a custom app**.
+3. Enter `https://deepcrispr.info/mcp`, then choose **Next**.
+
+Google documents custom apps for a personal Google account, in English, in the US, with **History** on.
 
 In an organization an administrator may have to allow this first.
 
 ## Claude Code
 
-Claude Code runs in the Code tab of the Claude desktop app and in a terminal. Type these in Claude Code's message box:
+Claude Code runs in the **Code** tab of the Claude desktop app and in a terminal. Type these in Claude Code's message box:
 
 ```text
 /plugin marketplace add deepge-crispr/deepge-mcp-api
@@ -49,7 +90,7 @@ claude mcp add --transport http deepge https://deepcrispr.info/mcp
 
 ## Codex
 
-Codex runs in the ChatGPT desktop app and in a terminal. In the app, choose Codex in the menu at the top, which lists Work and Codex.
+Codex runs in the ChatGPT desktop app and in a terminal. In the app, choose **Codex** in the menu at the top, which lists **Work** and **Codex**.
 
 In a terminal:
 
@@ -61,7 +102,7 @@ codex plugin add deepge@deepge-crispr
 In Codex's terminal screen:
 
 1. Type `/plugins`.
-2. Press the right arrow to the Add Marketplace tab, then Enter.
+2. Press the right arrow to the **Add Marketplace** tab, then Enter.
 3. Type `deepge-crispr/deepge-mcp-api` and press Enter.
 4. Press Enter on `deepge`.
 
@@ -81,7 +122,7 @@ mkdir -p ~/.agents/skills && cp -r skills/deepge ~/.agents/skills/
 
 **Antigravity App**
 
-1. On the Customizations page, choose Copy Config File Path in the MCP Servers header.
+1. On the **Customizations** page, choose **Copy Config File Path** in the **MCP Servers** header.
 2. Open that file in a text editor and add DeepGE, keeping the other servers.
 
 With DeepGE alone the file reads:
@@ -212,7 +253,7 @@ The inputs of a job go to the DeepGE service, and on a site without sign-in anyo
 | Path | What it is |
 | - | - |
 | `.claude-plugin/` | The plugin manifest and the marketplace that lists it, which Codex reads as well. |
-| `.mcp.json` | The MCP server the plugin adds. |
+| `.mcp.json` | The MCP server the plugin of Claude Code and Codex adds. |
 | `skills/deepge/` | The agent skill (Agent Skills format), for Claude Code, Codex and Antigravity: `SKILL.md` and its references on citing and on the REST interface. |
 | `codex/config.toml` | The Codex configuration for the server. |
 | `gemini-extension.json` | The Gemini CLI extension manifest: the server and the skill that `gemini extensions install` adds. |

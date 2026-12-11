@@ -779,7 +779,7 @@ function New-HttpClient {
     try {
         Add-Type -AssemblyName System.Net.Http
     } catch {
-        Stop-WithMessage 2 'The HTTP classes of .NET that this script uses are not in this PowerShell.'
+        Stop-WithMessage 2 'This PowerShell cannot send web requests. The script needs Windows PowerShell 5.1 or PowerShell 7.'
     }
     try {
         # Windows PowerShell 5.1 does not ask for TLS 1.2 unless it is told to; PowerShell 7 does not use this setting.

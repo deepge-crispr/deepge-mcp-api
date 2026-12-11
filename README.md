@@ -179,6 +179,14 @@ Any client that adds a remote MCP server by its address uses `https://deepcrispr
 {"mcpServers": {"deepge": {"type": "http", "url": "https://deepcrispr.info/mcp"}}}
 ```
 
+Qwen Code (`qwen`), CodeBuddy Code (`codebuddy`) and Qoder CLI (`qodercli`) take a command of the same shape as Claude Code above, with the program's own name in front. Each writes its own kind of configuration file, so give the command instead:
+
+```bash
+qwen mcp add --scope user --transport http deepge https://deepcrispr.info/mcp
+```
+
+`--scope user` adds the server for every folder, not only the one you are in.
+
 ## A site with sign-in
 
 While `https://deepcrispr.info` does not require logging in, a DeepGE site that is only for verified individuals (`https://edu.deepcrispr.info`, for example) requires logging in. Use the address of the site in place of `https://deepcrispr.info`, and sign in once:

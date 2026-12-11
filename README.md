@@ -12,52 +12,6 @@ This repository holds the client side: a plugin that Claude Code and Codex both 
 
 `https://deepcrispr.info` needs no registration and no logging in; [A site with sign-in](#a-site-with-sign-in) covers a DeepGE site that is only for verified individuals.
 
-## An assistant app
-
-An assistant app adds DeepGE by clicking. The marketplace is the shorter route where an app takes one, and it brings the skill that tells the assistant how to run a job.
-
-In Claude, on the desktop or the web:
-
-1. Open Plugins in the sidebar, or Customize, then Plugins.
-2. Choose Add, then Add marketplace.
-3. Enter `deepge-crispr/deepge-mcp-api`.
-4. Open the plugin deepge, then choose Add.
-
-From your next session the plugin is in Chat and in the Code tab. Start your job there.
-
-Or a custom connector in Claude:
-
-1. Open Customize, then Connectors.
-2. Choose Add, then Add custom connector.
-3. Enter `https://deepcrispr.info/mcp`, then choose Continue.
-4. Keep the sign-in setting shown, or choose No sign-in.
-5. Choose Add, then Connect if shown.
-
-In ChatGPT on the web, a custom connector:
-
-1. Open Plugins.
-2. Choose the plus button, then Add custom MCP server.
-3. Enter a name.
-4. Under Connection, enter the address as the Server URL.
-5. For Authentication, choose No authentication.
-6. Confirm with "I understand and want to continue".
-7. Choose Create as a plugin, then install it.
-8. In a new chat, type `@` and choose it.
-
-The plugin works in chat and in Codex. Start your job in Codex, in the ChatGPT desktop app.
-
-In the Gemini web app, a custom connector:
-
-1. Open Settings, then Connected Apps.
-2. Choose Add a custom app.
-3. Enter the address, then choose Next.
-
-Google documents custom apps for a personal Google account, in the US, in English, with History on.
-
-The app asks you before it starts a job.
-
-In an organization an administrator may have to do this first.
-
 ## Claude Code
 
 Claude Code runs in the Code tab of the Claude desktop app and in a terminal. Type these in Claude Code's message box:
@@ -133,6 +87,17 @@ The connection alone:
 agy mcp add deepge https://deepcrispr.info/mcp
 ```
 
+## An assistant app
+
+An assistant app adds DeepGE by clicking. The marketplace route also brings the skill that tells the assistant how to run a job.
+
+- In Claude, open Plugins, choose Add, then Add marketplace, enter `deepge-crispr/deepge-mcp-api`, and add the plugin deepge.
+- Or in Claude, under Customize, then Connectors, add `https://deepcrispr.info/mcp` as a custom connector and choose No sign-in.
+- In ChatGPT on the web, open Plugins, add a custom MCP server with that address, and choose No authentication.
+- In the Gemini web app, open Settings, then Connected Apps, and add a custom app with that address.
+
+In an organization an administrator may have to allow this first.
+
 ## Another MCP client
 
 Any client that adds a remote MCP server by its address uses `https://deepcrispr.info/mcp` (Streamable HTTP). In a configuration file it looks like this:
@@ -145,9 +110,9 @@ Any client that adds a remote MCP server by its address uses `https://deepcrispr
 
 While `https://deepcrispr.info` does not require logging in, a DeepGE site that is only for verified individuals (`https://edu.deepcrispr.info`, for example) requires logging in. Use the address of the site in place of `https://deepcrispr.info`, and sign in once:
 
-- An assistant app: add a custom connector with `<address of the site>/mcp`, choose to sign in, and choose automatic registration if the app asks how it identifies itself.
 - Claude Code: `claude mcp add --transport http deepge <address of the site>/mcp`, then `claude mcp login deepge`.
 - Codex: `codex mcp add deepge --url <address of the site>/mcp`, then `codex mcp login deepge`.
+- An assistant app: add a custom connector with `<address of the site>/mcp`, choose to sign in, and choose automatic registration if the app asks how it identifies itself.
 
 The commands add the server alone, because the plugins of Claude Code, Codex and Antigravity always use `https://deepcrispr.info`.
 

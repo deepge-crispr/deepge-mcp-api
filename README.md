@@ -14,7 +14,7 @@ If you use Claude, ChatGPT or Gemini, start with [An assistant app](#an-assistan
 
 ## An assistant app
 
-You may add this site to Claude, ChatGPT or Gemini in the app's own settings. Where an app has a marketplace, that is the shorter way, and it also brings the skill that tells the assistant how to run a job.
+You may add this site to Claude, ChatGPT or Gemini in the app's own settings. Where an app has a marketplace, it also brings the skill that tells the assistant how to run a job.
 
 When the steps for your app are done, ask the assistant to use the DeepGE genome editing tool you added. In an organization an administrator may have to allow adding the capability first.
 

@@ -10,7 +10,7 @@ The MCP/API belongs to the DeepGE site itself:
 
 If you use Claude, ChatGPT or Gemini, start with [An assistant app](#an-assistant-app) and add the platform. If you work in a terminal, [Claude Code](#claude-code), [Codex](#codex) and [Antigravity](#antigravity) need one or two commands, and [Scripts](#scripts) runs a job without an assistant. [Contents](#contents) lists what the repository holds.
 
-`https://deepcrispr.info` needs no registration and no logging in; [A site with sign-in](#a-site-with-sign-in) covers a DeepGE site that is only for verified individuals.
+`https://deepcrispr.info` needs no registration and no logging in; [A site with sign-in](#a-site-with-sign-in) covers DeepGE sites, including `https://edu.deepcrispr.info`, that are only for verified individuals.
 
 ## An assistant app
 

@@ -106,7 +106,8 @@ class Tool:
             "annotations": {
                 "title": self.title,
                 "readOnlyHint": self.read_only,
-                **({} if self.read_only else {"destructiveHint": False, "idempotentHint": False}),
+                "destructiveHint": False,
+                **({} if self.read_only else {"idempotentHint": False}),
                 "openWorldHint": False,
             },
         }

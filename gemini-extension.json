@@ -1,0 +1,10 @@
+{
+  "name": "deepge",
+  "version": "0.1.0",
+  "description": "Run the web servers of DeepGE, a genome editing platform, from Gemini CLI. Every result comes with the papers to cite.",
+  "mcpServers": {
+    "deepge": {
+      "httpUrl": "https://deepcrispr.info/mcp"
+    }
+  }
+}

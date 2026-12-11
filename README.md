@@ -25,7 +25,7 @@ Start with the marketplace:
 1. Open **Plugins** in the sidebar, or **Customize**, then **Plugins**.
 2. Choose **Add**, then **Add marketplace**.
 3. Enter `deepge-crispr/deepge-mcp-api`.
-4. Open the plugin `deepge`, then choose **Add**.
+4. Open the plugin `DeepGE`, then choose **Add**.
 
 From your next session the plugin is in **Chat** and in the **Code** tab.
 
@@ -50,7 +50,9 @@ Start with a custom MCP server:
 7. Choose **Create as a plugin**, then install the plugin.
 8. In a new chat, type `@` and choose `DeepGE`.
 
-Then add the skill from the ZIP file:
+The plugin works in the chat and in **Codex** in the ChatGPT desktop app.
+
+Then add the kit from the ZIP file:
 
 1. Download [the kit as a ZIP file](https://github.com/deepge-crispr/deepge-mcp-api/archive/main.zip).
 2. In ChatGPT, open **Plugins**.
@@ -59,15 +61,17 @@ Then add the skill from the ZIP file:
 
 The **Upload plugin** option is shown only to a workspace owner or administrator, or to an account allowed to upload a plugin.
 
-The plugin works in the chat and in **Codex** in the ChatGPT desktop app.
-
 ### Gemini
 
 In the Gemini web app:
 
-1. Open **Settings**, then **Connected Apps**.
-2. Choose **Add a custom app**.
-3. Enter `https://deepcrispr.info/mcp`, then choose **Next**.
+1. Open **Settings** at the bottom, then **Personal Intelligence**, then **Connected Apps**.
+2. Under **Custom apps**, use the field **Add a custom app link to get started**, or choose **Add a custom app** if one is already there.
+3. In the **Connect to an MCP server** window, enter `https://deepcrispr.info/mcp` under **MCP Server URL**.
+4. Choose **Next**.
+5. Choose **I understand and accept the security and privacy risks of connecting this custom app.**
+6. Choose **Connect**.
+7. In a chat, type `@` and choose the app you added.
 
 ## Claude Code
 

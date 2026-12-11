@@ -24,10 +24,10 @@ When the server connects it sends its own instructions: how to run a web server,
 ## Run a job
 
 1. Choose the web server from `list_web_servers` by what its tagline says it does. Ask the user when two fit.
-2. Read `describe_web_server`. The inputs, what must be provided, the presets and the ready examples decide the request: use only the input names and option values it lists. `how_to_use`, `help`, `more_information` and `about` are the website's own words on the web server's choices and results, each where the web server has one. Read them before you explain a choice or a result, rather than from memory.
-3. Ask the user for what the request depends on, as `describe_web_server` lists it. Do not guess it, and do not fill it from an example.
-4. Check the request with `submit_job` and `dry_run` set to true until it is valid. It costs nothing and lists every input to correct.
-5. Tell the user what is about to be submitted, then submit it. Give them the `job_id`.
+2. Read `describe_web_server`. The inputs, what must be provided, the presets and the ready examples decide the request: use only the input names and option values it lists. `must_provide` is what the form asks for as it opens, not the only way to run the web server: where an input says in which form the target is given, its options are the forms the web server takes, and each input's `shown_when` says which choices show it. `how_to_use`, `help`, `more_information` and `about` are the website's own words on the web server's choices and results, each where the web server has one. Read them before you explain a choice or a result, rather than from memory.
+3. Ask the user for what the request depends on and the user has not given, as `describe_web_server` lists it. Do not guess it, and do not fill it from an example. Keep the form the user used, a name or an identifier in place of a sequence, where the web server takes that form: a target given that way needs no separate tool to look it up.
+4. A check with `submit_job` and `dry_run` set to true is optional. It costs nothing and lists every input to correct, so use it while a request is still in doubt. A request the user has given in full can go straight to the submission: a request that cannot be run is refused the same way, and nothing is submitted and nothing counted.
+5. Tell the user what is about to be submitted, then submit it. The answer gives the `job_id`. Take the id from that answer, give it to the user, and never make one up.
 6. Follow the job with `get_job_status` and `wait` until `done` is true. A job can take from seconds to many minutes. If it failed, say so with the message that comes with it, and offer to correct the request.
 7. Read `get_job_results`: the files with download links, and the first lines of each table. A link ends after a time that the answer states, and the files themselves are deleted on the date it names (`results_deleted_after`).
 
@@ -51,7 +51,7 @@ This is the part that is easy to leave out and must not be. Every answer with re
 - When results of several jobs are combined, list each reference once.
 - Never present the results as your own computation.
 
-`references/citing.md` has the shape of the block and an example. `get_citations` gives the references, with BibTeX, for DeepGE itself, for a web server, or for a job. The scripts print the block as the last lines of `results`, `run` and `cite`, ready to copy as it stands.
+`references/citing.md` has the shape of the block and an example. `get_citations` gives the references, with BibTeX, for DeepGE itself, for a web server, or for a job. The scripts print the block as the last lines of `results`, `run` and `cite`, ready to copy as it stands. A description of a web server, a check and a submission carry the same block before there are any results: their instruction says that no results have come back yet, so wait for the results of the job before listing the references.
 
 ## Limits
 

@@ -25,7 +25,7 @@ The site says which web servers exist and what each one takes, so ask it. In the
    deepge servers
    ```
 
-2. Read what it takes. The answer has its `inputs`, the `must_provide` list of the inputs a request has to give, its `presets`, `examples` whose `inputs` are a place to start, and the text the website shows about the web server (`how_to_use`, `help`, `more_information` and `about`, each where the web server has it):
+2. Read what it takes. The answer has its `inputs`, the `must_provide` list of the inputs a request has to give as the form opens, with a `must_provide_note` beside it where other choices ask for other inputs, its `presets`, `examples` whose `inputs` are a place to start, and the text the website shows about the web server (`how_to_use`, `help`, `more_information` and `about`, each where the web server has it):
 
    ```bash
    deepge describe <web_server>
@@ -72,7 +72,7 @@ An example of a web server is read like a job: `describe` lists the stored examp
 
 ## The inputs file
 
-`inputs.json` holds the inputs of the web server as a JSON object. `describe` lists the names of the inputs and their options, and gives ready examples. The file may instead hold a whole request, `{"inputs": {...}, "preset": "name"}`, where `"preset"` is optional. The text of the file goes to the site as it is, so a number is sent as it was written. Do not put `"dry_run"` in the file: `check` never submits, and `submit` always does.
+`inputs.json` holds the inputs of the web server as a JSON object. `describe` lists the names of the inputs and their options, and gives ready examples. The file may instead hold a whole request, `{"inputs": {...}, "preset": "name"}`, where `"preset"` is optional. The text of the file goes to the site as it is, so a number is sent as it was written: the site reads a number given for an input that takes text as its digits, and `null` as the input not being sent. Do not put `"dry_run"` in the file: `check` never submits, and `submit` always does.
 
 The value of an input that takes a file is what the file holds: its text, never its name or its path. `--file` sends the file itself instead; see [Sending a file](#sending-a-file).
 

@@ -184,7 +184,7 @@ The MCP endpoint offers six tools. `list_web_servers` is where to start, and the
 | - | - |
 | `list_web_servers()` | The web servers of DeepGE with their ids, what each is for and whether it can be run. |
 | `describe_web_server(web_server)` | Everything needed to run one web server: its inputs (options, ranges, the choices each depends on), presets, ready-made example requests, the limits, the papers to cite, and the text the website shows a visitor about it. |
-| `submit_job(web_server, inputs, preset?, dry_run?, offset?, limit?, find?, sort_by?, descending?)` | Submit a job, or check a request without submitting it (`dry_run` true, free): a request that cannot be taken is refused with every input to correct. |
+| `submit_job(web_server, inputs, preset?, dry_run?, offset?, limit?, find?, sort_by?, descending?)` | Submit a job, or check a request without submitting it (`dry_run` true, free, optional): a request that cannot be taken is refused with every input to correct, each with a `hint` where the input shows only for certain choices. The answer of a check says that nothing was started or counted. |
 | `get_job_status(job_id, wait?, logs?, part?, tail?, offset?)` | Where a job stands. With `wait` (seconds, at most 25) the answer is held until the job is done or the time is up; with `logs` it also carries what the job printed. |
 | `get_job_results(job_id, preview_lines?, preview_chars?)` | The files a job produced with download links, the first lines of each table, and the papers to cite. |
 | `get_citations(web_server?, job_id?)` | The references to cite, as a list to copy and as BibTeX: for DeepGE itself with no argument, for a web server, or for a job, which adds the papers of the options it used. |
@@ -196,7 +196,7 @@ An input written with `?` is optional. `submit_job` is the only tool that starts
 A job goes in five steps:
 
 1. `list_web_servers`, then `describe_web_server` for the one that fits.
-2. `submit_job` with `dry_run` true, until the request is valid.
+2. `submit_job` with `dry_run` true checks the request and starts nothing. The check is optional: a request that is already complete can go straight to the next step, which refuses a request it cannot run in the same way, and nothing is submitted and nothing counted.
 3. `submit_job`, which gives the `job_id`.
 4. `get_job_status` with `wait`, repeated while `done` is false.
 5. `get_job_results`.
@@ -243,7 +243,7 @@ A request that cannot be taken answers 422 with every input to correct, a submis
 
 ## Citing
 
-Every answer with results carries the papers to cite, with an instruction to list them exactly as written and to say that the results were produced with DeepGE. An assistant that follows the instruction ends its answer with those references, and the scripts print them as their last lines. The skill makes that a standing rule, and [`skills/deepge/references/citing.md`](skills/deepge/references/citing.md) describes the block (`must_cite`, `reference_list`, `papers`, `sections`).
+Every answer with results carries the papers to cite, with an instruction to list them exactly as written and to say that the results were produced with DeepGE. An assistant that follows the instruction ends its answer with those references, and the scripts print them as their last lines. The skill makes that a standing rule, and [`skills/deepge/references/citing.md`](skills/deepge/references/citing.md) describes the block (`must_cite`, `reference_list`, `papers`, `sections`). The description of a web server, a check and a submission carry the same papers in `citations` with `reference_list`, and their instruction says that no results have come back yet: list the references when you report results, not before.
 
 Say that the results were produced with DeepGE, and cite the papers of the web servers and the options your job used.
 

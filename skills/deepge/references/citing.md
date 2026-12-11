@@ -7,12 +7,12 @@ A block of the papers to cite comes with these answers, and has the same shape i
 | Field | What it is |
 | - | - |
 | `must_cite` | `true` when there are references to list. |
-| `instruction` | The rule, in the imperative. |
+| `instruction` | The rule, in the imperative. In an answer that holds no results it says that none have come back yet, and the rule holds for the answer that reports them. |
 | `reference_list` | Every reference, in the text the website prints, separated by blank lines. Copy it as it is. |
 | `papers` | The same papers one by one: `key`, `cite_as` (for example `Author et al. (2019)`), `reference`, `title`, `journal`, `year`, `doi`, `url`, `cited_for` and `bibtex`. |
 | `sections` | Which papers belong to what: the platform (DeepGE itself), the web server, and the options of the job that bring in more papers. Each section has `files` with the addresses of the text, RIS and BibTeX files for a reference manager. |
 
-An MCP answer ends with a last block of text that repeats the instruction and the references, so that they are the last thing read.
+Only an MCP answer that holds results ends with a last block of text that repeats the instruction and the references, so that they are the last thing read. That is the status of a job once it has results, `get_job_results` and the answer of a web server that shows published data; `get_citations` gives the instruction, the list and the BibTeX in its JSON, in one block. The description of a web server, a check and a submission end with no such block: their papers stay in the JSON, where `reference_list` stands with an instruction that says that no results have come back yet.
 
 A section may have no papers yet and only a text, such as a note that the citation of the platform is not published. Then `must_cite` can be false for that section. Say that the results were produced with DeepGE, and give the text as it is.
 

@@ -37,6 +37,18 @@ This is the same as the table in [`codex/config.toml`](codex/config.toml), which
 mkdir -p ~/.agents/skills && cp -r skills/deepge ~/.agents/skills/
 ```
 
+## An assistant app
+
+Claude, ChatGPT and other assistant apps need only the address, not the files of this kit.
+
+1. Look for the app's connectors, also called apps or plugins.
+2. Add a custom connector (a custom MCP server) with `https://deepcrispr.info/mcp`.
+3. When the app asks how the connector signs in, choose no sign-in.
+4. Turn the connector on or choose it in a conversation, then ask for the job.
+5. The app asks before it starts the job, so allow that request.
+
+In a shared workspace, an administrator may have to add the connector.
+
 ## Another MCP client
 
 Any client that adds a remote MCP server by its address uses `https://deepcrispr.info/mcp` (Streamable HTTP). In a configuration file it looks like this:
@@ -51,6 +63,7 @@ While `https://deepcrispr.info` does not require logging in, a DeepGE site that 
 
 - Claude Code: `claude mcp add --transport http deepge <address of the site>/mcp`, then `claude mcp login deepge`.
 - Codex: `codex mcp add deepge --url <address of the site>/mcp`, then `codex mcp login deepge`.
+- An assistant app: add a custom connector with `<address of the site>/mcp`, choose to sign in, and choose automatic registration if the app asks how it identifies itself.
 
 The commands add the server alone, because the Claude Code plugin always uses `https://deepcrispr.info`.
 

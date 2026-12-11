@@ -88,7 +88,7 @@ In the Cherry Studio desktop app:
 
 For an agent, open the **Work** view, right-click the agent and choose **Edit Agent**, then open **MCP servers** and turn on the switch beside **DeepGE**.
 
-A chat or an agent needs a model that the app can use with tools, and the app asks for one when it first starts.
+A chat or an agent needs a model that the app can use with tools, and the app asks for one when it first starts. The app works with models from DeepSeek, Qwen, Doubao, Kimi and others, each with your own key, or with a local model through Ollama.
 
 ## Claude Code
 
@@ -178,6 +178,8 @@ Any client that adds a remote MCP server by its address uses `https://deepcrispr
 ```json
 {"mcpServers": {"deepge": {"type": "http", "url": "https://deepcrispr.info/mcp"}}}
 ```
+
+The same line without the `type` field is what TRAE takes when a server is added by hand in its MCP settings, and what Kimi Code takes in `~/.kimi-code/mcp.json`.
 
 Qwen Code (`qwen`), CodeBuddy Code (`codebuddy`) and Qoder CLI (`qodercli`) take a command of the same shape as Claude Code above, with the program's own name in front. Each writes its own kind of configuration file, so give the command instead:
 

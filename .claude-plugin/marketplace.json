@@ -7,6 +7,7 @@
   "plugins": [
     {
       "name": "deepge",
+      "displayName": "DeepGE",
       "source": "./",
       "description": "Use DeepGE, a unified web and MCP genome editing platform, from an AI assistant or a script"
     }

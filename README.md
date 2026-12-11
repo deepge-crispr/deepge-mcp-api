@@ -181,7 +181,7 @@ Any client that adds a remote MCP server by its address uses `https://deepcrispr
 
 The same line without the `type` field is what TRAE takes when a server is added by hand in its MCP settings, and what Kimi Code takes in `~/.kimi-code/mcp.json`.
 
-Qwen Code (`qwen`), CodeBuddy Code (`codebuddy`) and Qoder CLI (`qodercli`) take a command of the same shape as Claude Code above, with the program's own name in front, and the last two take its plugin commands in the same way. Each writes its own kind of configuration file, so give the command instead:
+Qwen Code (`qwen`), CodeBuddy Code (`codebuddy`) and Qoder CLI (`qodercli`) take the same-shaped command as Claude Code above, with the program's own name in front. Each writes its own kind of configuration file, so give the command instead:
 
 ```bash
 qwen mcp add --scope user --transport http deepge https://deepcrispr.info/mcp

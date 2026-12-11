@@ -236,7 +236,8 @@ $script:VALID = 'The request is valid. Nothing was submitted and nothing was cou
 # Text goes out as UTF-8 bytes, through the raw standard streams. The reader of an answer refuses what is not UTF-8.
 $script:Utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false
 $script:StrictUtf8 = New-Object System.Text.UTF8Encoding -ArgumentList @($false, $true)
-try { [Console]::OutputEncoding = $script:Utf8 } catch { $null = $_ } # where the host has a console, it shows the bytes as UTF-8
+$script:OldOutputEncoding = $null
+try { $script:OldOutputEncoding = [Console]::OutputEncoding; [Console]::OutputEncoding = $script:Utf8 } catch { $null = $_ } # where the host has a console, it shows the bytes as UTF-8; the program puts the old setting back when it ends
 $script:OutStream = [Console]::OpenStandardOutput()
 $script:ErrStream = [Console]::OpenStandardError()
 $script:Http = $null
@@ -1705,6 +1706,7 @@ function Invoke-Main {
         return 6
     } finally {
         if ($null -ne $script:Http) { $script:Http.Dispose() }
+        if ($null -ne $script:OldOutputEncoding) { try { [Console]::OutputEncoding = $script:OldOutputEncoding } catch { $null = $_ } }
     }
 }
 

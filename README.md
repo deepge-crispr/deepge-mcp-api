@@ -39,9 +39,19 @@ Or add a custom connector:
 
 ### ChatGPT
 
-On the ChatGPT website:
+Start with the ZIP file:
 
-1. Open **Plugins**.
+1. Download [the kit as a ZIP file](https://github.com/deepge-crispr/deepge-mcp-api/archive/main.zip).
+2. On the ChatGPT website, open **Plugins**.
+3. Choose **Add**, then **Upload plugin**.
+4. Choose the file you downloaded, then install the plugin.
+5. In a new chat, type `@` and choose the plugin.
+
+The **Upload plugin** option is shown only to a workspace owner or administrator, or to an account allowed to upload a plugin.
+
+Or add a custom MCP server:
+
+1. On the ChatGPT website, open **Plugins**.
 2. Choose **Add**, then **Add custom MCP server**.
 3. Enter `DeepGE` as the **Name**, and leave **Description** empty.
 4. Enter `https://deepcrispr.info/mcp` under **Connection**.

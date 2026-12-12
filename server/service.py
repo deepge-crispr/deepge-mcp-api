@@ -237,7 +237,10 @@ def with_absolute_links(markdown: str, origin: str) -> str:
 
 
 async def describe(caller: Caller, name: str) -> dict[str, Any]:
-    """One web server: what it is for, the text its page shows (overview, help, More information and About, each where the web server has it), the inputs of its form with their options and ranges, presets, examples and the papers to cite."""
+    """One web server: what it is for, the inputs of its form with their options and ranges, presets, examples, the limits and the text its page shows (overview, help, More information and About, each where the web server has it), then the papers to cite.
+
+    What a request needs comes first and the long texts of the page come after it: a client that reads only the start of the answer, or cuts it short, has the inputs.
+    """
     workflow = _web_server(caller, name)
     await record(caller, "describe", workflow.id)
     return {
@@ -245,14 +248,14 @@ async def describe(caller: Caller, name: str) -> dict[str, Any]:
         "title": workflow.title,
         "tagline": server_tagline(workflow),
         "description": workflow.description,
-        **({"how_to_use": with_absolute_links(workflow.long_description, caller.origin)} if workflow.long_description else {}),
-        **({"help": with_absolute_links(workflow.help_page, caller.origin)} if workflow.help_page else {}),
-        **({"more_information": with_absolute_links(workflow.more_information, caller.origin)} if workflow.more_information else {}),
-        **({"about": with_absolute_links(workflow.about_page, caller.origin)} if workflow.about_page else {}),
         **_form(workflow),
         **({"sample_outputs": _sample_outputs(workflow, caller)} if examples.sample_outputs(workflow) else {}),
         "limits": limits(),
         "links": {"web": caller.link(workflow_path(workflow.id)), "submit": caller.link(f"{API_PATH}/workflows/{workflow.id}/jobs")},
+        **({"how_to_use": with_absolute_links(workflow.long_description, caller.origin)} if workflow.long_description else {}),
+        **({"help": with_absolute_links(workflow.help_page, caller.origin)} if workflow.help_page else {}),
+        **({"more_information": with_absolute_links(workflow.more_information, caller.origin)} if workflow.more_information else {}),
+        **({"about": with_absolute_links(workflow.about_page, caller.origin)} if workflow.about_page else {}),
         "citations": citations.block(workflow, None, caller.origin, results=False),
     }
 

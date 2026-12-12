@@ -15,6 +15,8 @@ from ..common import citation_library, citation_sections
 # The rule, which an answer states beside the references and closes with: what is to be listed is the one part that differs.
 _RULE = "CITATION REQUIRED. In any answer that reports or builds on these results, list {} exactly as written, and say that the results were produced with DeepGE"
 INSTRUCTION = _RULE.format("every reference in `reference_list`") + ". The files at `sections[].files` give the same papers for a reference manager."
+# The same for an answer that is closed by the references: its JSON carries no `reference_list`, the text block that closes the answer does.
+INSTRUCTION_CLOSED = _RULE.format("every reference in the text block that closes this answer") + ". The files at `sections[].files` give the same papers for a reference manager."
 # What closes an answer that carries references, in the words that tell the reader what to do with the list that follows.
 TRAILER = _RULE.format("these references") + ":"
 # The instruction of an answer that holds no results yet (the description of a web server, a check, a submission): it carries the references in

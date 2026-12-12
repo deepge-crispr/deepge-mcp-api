@@ -467,13 +467,15 @@ async def _submit(caller: Caller, workflow: Workflow, inputs: Any, preset: Any, 
         raise AgentError("submission_refused", result.get("message") or "The job could not be submitted.", 422)
     outcome["job"] = True
     logger.info("Job %s submitted to %s through the %s interface", job_id, workflow.id, caller.via)
+    links = _paths(job_id, caller)
     return {
         "job_id": job_id,
         "web_server": workflow.id,
         "status": "submitted",
-        "message": f"Your job was submitted. A job usually starts after a wait of {JOB_START_WAIT}.",
+        "message": (f"Your job was submitted. A job usually starts after a wait of {JOB_START_WAIT}. The job's page is {links['web']}." + _ASK_AGAIN
+                    + " When `done` is true, ask for the results if `results_ready` is true; if it is false, there are no results and the status message says what happened."),
         "poll_after_seconds": POLL_AFTER_SECONDS,
-        "links": _paths(job_id, caller),
+        "links": links,
         "citations": citations.block(workflow, options, caller.origin, results=False),
     }
 
@@ -592,22 +594,33 @@ async def _subject(caller: Caller, job_id: Any, *, fresh: bool = False) -> Subje
     return Subject(job_id, {**info, "workflow_id": info.get("workflow_id") or listed[0].id}, True, listed[1])
 
 
-# What a job that is not done is said to be doing, by its status.
+# What a job that is not done is said to be doing, by its status. Each text ends by telling the one who reads it to ask again: an agent with a short
+# context stops early otherwise, and is told so in the same words by every interface.
+_ASK_AGAIN = " Ask for the status again and again until the answer says `done` is true. Do not stop early: this can take many minutes."
 _UNDERWAY = {
-    "pending": "Your job is waiting its turn and starts by itself.",
-    "submitted": "Your job is waiting its turn and starts by itself.",
-    "creating": "Your job is starting: the model is loading.",
-    "running": "Your job is running.",
-    "restarting": "Your job is running.",
+    "pending": "Your job is waiting its turn and starts by itself." + _ASK_AGAIN,
+    "submitted": "Your job is waiting its turn and starts by itself." + _ASK_AGAIN,
+    "creating": "Your job is starting: the model is loading." + _ASK_AGAIN,
+    "running": "Your job is running." + _ASK_AGAIN,
+    "restarting": "Your job is running." + _ASK_AGAIN,
 }
+# What the results of a job say to the one who reads them; {page} is the address of the job's page.
+RESULTS_WORDS = ("The results are ready. Show the person the first lines of each table in `files[].preview` and the download address of every file. "
+                 "Those are only the first lines of a table, and more lines of a table can be asked for. The job's page is {page}. "
+                 "The papers to cite follow. List them as written, and say that the results were produced with DeepGE.")
+RESULTS_PART_WORDS = ("Only some parts of your job have results; the other parts are still running or have failed. `parts` says where each part is. "
+                      "Ask for the status of the job again to see when the rest is finished. The files here are those of the parts that have results. "
+                      "Show the person the first lines of each table in `files[].preview` and the download address of every file. "
+                      "Those are only the first lines of a table, and more lines of a table can be asked for. The job's page is {page}. "
+                      "The papers to cite follow. List them as written, and say that the results were produced with DeepGE.")
 
 
-def _words(status: str) -> str:
+def _words(status: str, page: str | None = None) -> str:
     if status == "succeeded":
-        return "Your job finished. Its results are ready, and the papers to cite are listed with them."
+        return "Your job finished. Its results are ready, and the papers to cite are listed with them." + (f" The job's page is {page}." if page else "")
     if status == "failed":
         return "Your job failed. Its last messages, in 'log_tail', usually say why."
-    return _UNDERWAY.get(status, "Your job is waiting to start.")
+    return _UNDERWAY.get(status, "Your job is waiting to start." + _ASK_AGAIN)
 
 
 def _tail(text: str) -> str:
@@ -640,19 +653,20 @@ async def status(caller: Caller, job_id: Any, wait_seconds: Any = None, logs: An
     workflow = _workflow_of(info)
     await record(caller, "status", workflow.id if workflow else None)
     done = JobStatusManager.is_terminal_status(shown)
+    links = _paths(job_id, caller)
     payload: dict[str, Any] = {
         "job_id": job_id,
         "web_server": info.get("workflow_id"),
         "status": shown,
         "done": done,
         "results_ready": ready,
-        "message": _words(shown),
+        "message": _words(shown, links["web"]),
+        "links": links,
         "submitted_at": info.get("submitted_at"),
         **({"completed_at": info["completed_at"]} if info.get("completed_at") else {}),
         **_expiry(info),
         **({} if done else {"poll_after_seconds": POLL_AFTER_SECONDS}),
         **({"note": " ".join(workflow.log_note.split())} if workflow and workflow.log_note and shown in ("running", "restarting") else {}),
-        "links": _paths(job_id, caller),
     }
     legs = info.get("sub_jobs") or []
     if legs and workflow:
@@ -784,7 +798,7 @@ async def results(caller: Caller, job_id: Any, preview_lines: Any = DEFAULT_PREV
     job_id, info, example = subject.id, subject.info, subject.example
     shown, ready = ("succeeded", True) if example else await _presented(job_id, info)
     if not ready:
-        raise AgentError("results_not_ready", f"{_words(shown)} It has no results yet." if shown != "failed" else "This job has no results because it failed.", 409,
+        raise AgentError("results_not_ready", f"It has no results yet. {_words(shown)}" if shown != "failed" else "This job has no results because it failed.", 409,
                          job_status=shown, links=_paths(job_id, caller))
     workflow = _workflow_of(info)
     if workflow is None:
@@ -817,17 +831,19 @@ async def results(caller: Caller, job_id: Any, preview_lines: Any = DEFAULT_PREV
                 parts.append(part)
         else:
             files, more = await _files(s3, job_id, workflow, lines, budget, None, max_files)
+    links = _paths(job_id, caller, example)
     return {
         "job_id": job_id,
         "web_server": workflow.id,
         "status": shown,
         "complete": shown == "succeeded",
+        "message": (RESULTS_WORDS if shown == "succeeded" else RESULTS_PART_WORDS).replace("{page}", links["web"]),
+        "links": links,
         **({"example": True, "title": subject.title} if example else _expiry(info)),
         **({"parts": parts} if parts is not None else {}),
         "files": files,
         **({"more_files_than_listed": True} if more else {}),
         **({"note": LEG_EMPTY_NOTE} if not files and parts is None else {}),
-        "links": _paths(job_id, caller, example),
         "citations": citations.block(workflow, info.get("option_values"), caller.origin),
     }
 

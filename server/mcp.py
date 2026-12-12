@@ -39,6 +39,10 @@ META = "io.modelcontextprotocol/"
 MAX_RESULT_CHARS = 50_000
 MAX_LISTED_FILES = 40
 MAX_PREVIEW_CHARS = 30_000
+# What get_job_results shows when it is not asked for more: a small part of what it can show, so that an agent with a short context takes the whole answer
+# (the lines of a wide table are long). More is one more call with preview_lines or preview_chars.
+DEFAULT_PREVIEW_LINES = 10
+DEFAULT_PREVIEW_CHARS = 8_000
 # What a log may hold in one answer: the answer is held to MAX_RESULT_CHARS with its status and the papers to cite, and a log is cut where a line ends.
 MAX_LOG_CHARS = 20_000
 # The same for the table a web server that shows published data answers with.
@@ -176,12 +180,12 @@ def _tools() -> list[Tool]:
             "answers as soon as one part has succeeded.",
             {
                 "job_id": _JOB,
-                "preview_lines": {"type": "integer", "description": f"Lines of each table to show, at most {service.MAX_PREVIEW_LINES} (default {service.DEFAULT_PREVIEW_LINES})."},
-                "preview_chars": {"type": "integer", "description": f"Characters of table text to show over all files, at most {MAX_PREVIEW_CHARS} (default {service.DEFAULT_PREVIEW_CHARS})."},
+                "preview_lines": {"type": "integer", "description": f"Lines of each table to show, at most {service.MAX_PREVIEW_LINES} (default {DEFAULT_PREVIEW_LINES})."},
+                "preview_chars": {"type": "integer", "description": f"Characters of table text to show over all files, at most {MAX_PREVIEW_CHARS} (default {DEFAULT_PREVIEW_CHARS})."},
             },
             ("job_id",),
             lambda who, a: service.results(
-                who, a["job_id"], a.get("preview_lines", service.DEFAULT_PREVIEW_LINES), a.get("preview_chars", service.DEFAULT_PREVIEW_CHARS),
+                who, a["job_id"], a.get("preview_lines", DEFAULT_PREVIEW_LINES), a.get("preview_chars", DEFAULT_PREVIEW_CHARS),
                 MAX_LISTED_FILES, MAX_PREVIEW_CHARS,
             ),
         ),
@@ -272,15 +276,20 @@ def _cached() -> dict[str, Any]:
 
 
 def _bare(payload: dict[str, Any], closed: bool = True) -> dict[str, Any]:
-    """The answer without what its closing block repeats: a block of papers keeps no BibTeX and, when a closing block follows, no list to copy.
+    """The answer without what its closing block repeats: a block of papers keeps no BibTeX and, when a closing block follows, no list to copy and, of each
+    paper, only its key, its short name, its DOI and what it is cited for (the closing block holds the references in full).
 
     ``get_citations`` has both. An answer with no closing block keeps its list.
     """
     block = payload.get("citations")
     if not isinstance(block, dict):
         return payload
-    papers = [{key: value for key, value in paper.items() if key != "bibtex"} for paper in block.get("papers", [])]
-    return {**payload, "citations": {key: value for key, value in {**block, "papers": papers}.items() if not (closed and key == "reference_list")}}
+    kept = ("key", "cite_as", "doi", "cited_for")
+    papers = [{key: value for key, value in paper.items() if key != "bibtex" and (not closed or key in kept)} for paper in block.get("papers", [])]
+    shown = {key: value for key, value in {**block, "papers": papers}.items() if not (closed and key == "reference_list")}
+    if closed and shown.get("instruction") == citations.INSTRUCTION:
+        shown["instruction"] = citations.INSTRUCTION_CLOSED
+    return {**payload, "citations": shown}
 
 
 def _text(payload: dict[str, Any]) -> str:

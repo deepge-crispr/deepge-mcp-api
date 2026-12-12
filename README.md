@@ -39,7 +39,9 @@ Or add a custom connector:
 
 ### ChatGPT
 
-Start with a custom MCP server:
+ChatGPT needs both parts below, in this order.
+
+First, add the custom MCP server:
 
 1. In ChatGPT, open **Plugins**.
 2. Choose **Add**, then **Add custom MCP server**.
@@ -50,9 +52,7 @@ Start with a custom MCP server:
 7. Choose **Create as a plugin**, then install the plugin.
 8. In a new chat, type `@` and choose `DeepGE`.
 
-The plugin works in the chat and in **Codex** in the ChatGPT desktop app.
-
-Then add the kit from the ZIP file:
+Second, add the kit from the ZIP file:
 
 1. Download [the kit as a ZIP file](https://github.com/deepge-crispr/deepge-mcp-api/archive/main.zip).
 2. In ChatGPT, open **Plugins**.
@@ -60,6 +60,8 @@ Then add the kit from the ZIP file:
 4. Choose the file you downloaded, then install the plugin.
 
 The **Upload plugin** option is shown only to a workspace owner or administrator, or to an account allowed to upload a plugin.
+
+DeepGE works in the chat and in **Codex** in the ChatGPT desktop app.
 
 ### Gemini
 
@@ -111,12 +113,19 @@ The plugin adds the connection to `https://deepcrispr.info/mcp` and the `deepge`
 The connection alone:
 
 ```bash
-claude mcp add --transport http deepge https://deepcrispr.info/mcp
+claude mcp add --transport http DeepGE https://deepcrispr.info/mcp
 ```
 
 ## Codex
 
 Codex runs in the ChatGPT desktop app and in a terminal. In the app, choose **Codex** in the menu at the top, which lists **Work** and **Codex**.
+
+In Codex's message box:
+
+1. Type `/plugins`.
+2. Press the right arrow to the **Add Marketplace** tab, then Enter.
+3. Type `deepge-crispr/deepge-mcp-api` and press Enter.
+4. Press Enter on `DeepGE`.
 
 In a terminal:
 
@@ -125,17 +134,10 @@ codex plugin marketplace add deepge-crispr/deepge-mcp-api
 codex plugin add deepge@deepge-crispr
 ```
 
-In Codex's terminal screen:
-
-1. Type `/plugins`.
-2. Press the right arrow to the **Add Marketplace** tab, then Enter.
-3. Type `deepge-crispr/deepge-mcp-api` and press Enter.
-4. Press Enter on `deepge`.
-
 The connection alone:
 
 ```bash
-codex mcp add deepge --url https://deepcrispr.info/mcp
+codex mcp add DeepGE --url https://deepcrispr.info/mcp
 ```
 
 This is the same as the table in [`codex/config.toml`](codex/config.toml), which goes into `~/.codex/config.toml`. With the connection alone, copy the skill to where Codex looks for skills:
@@ -149,13 +151,20 @@ mkdir -p ~/.agents/skills && cp -r skills/deepge ~/.agents/skills/
 **Antigravity App**
 
 1. On the **Customizations** page, choose **Copy Config File Path** in the **MCP Servers** header.
-2. Open that file in a text editor and add DeepGE, keeping the other servers.
-
-With DeepGE alone the file reads:
+2. Open that file in a text editor.
+3. If the file is empty, or lists no server at all (whatever the spacing, it holds nothing but `{}` or `{"mcpServers": {}}`), select everything in it and replace it with this line. Copy the line, do not type it out:
 
 ```json
-{"mcpServers": {"deepge": {"serverUrl": "https://deepcrispr.info/mcp"}}}
+{"mcpServers": {"DeepGE": {"serverUrl": "https://deepcrispr.info/mcp"}}}
 ```
+
+4. If the file already lists servers, click directly after `"mcpServers": {`, start a new line, and paste this line there. Copy it with the comma at the end, and change nothing else in the file:
+
+```text
+  "DeepGE": {"serverUrl": "https://deepcrispr.info/mcp"},
+```
+
+5. Save the file, then open the **Customizations** page again.
 
 **Antigravity CLI**
 
@@ -168,7 +177,7 @@ agy plugin install https://github.com/deepge-crispr/deepge-mcp-api
 The connection alone:
 
 ```bash
-agy mcp add deepge https://deepcrispr.info/mcp
+agy mcp add DeepGE https://deepcrispr.info/mcp
 ```
 
 ## Another MCP client
@@ -176,7 +185,7 @@ agy mcp add deepge https://deepcrispr.info/mcp
 Any client that adds a remote MCP server by its address uses `https://deepcrispr.info/mcp` (Streamable HTTP). In a configuration file it looks like this:
 
 ```json
-{"mcpServers": {"deepge": {"type": "http", "url": "https://deepcrispr.info/mcp"}}}
+{"mcpServers": {"DeepGE": {"type": "http", "url": "https://deepcrispr.info/mcp"}}}
 ```
 
 The same line without the `type` field is what TRAE takes when a server is added by hand in its MCP settings, and what Kimi Code takes in `~/.kimi-code/mcp.json`.
@@ -184,7 +193,7 @@ The same line without the `type` field is what TRAE takes when a server is added
 Qwen Code (`qwen`), CodeBuddy Code (`codebuddy`) and Qoder CLI (`qodercli`) take the same-shaped command as Claude Code above, with the program's own name in front. Each writes its own kind of configuration file, so give the command instead:
 
 ```bash
-qwen mcp add --scope user --transport http deepge https://deepcrispr.info/mcp
+qwen mcp add --scope user --transport http DeepGE https://deepcrispr.info/mcp
 ```
 
 `--scope user` adds the server for every folder, not only the one you are in.
@@ -194,8 +203,8 @@ qwen mcp add --scope user --transport http deepge https://deepcrispr.info/mcp
 While `https://deepcrispr.info` does not require logging in, a DeepGE site that is only for verified individuals (`https://edu.deepcrispr.info`, for example) requires logging in. Use the address of the site in place of `https://deepcrispr.info`, and sign in once:
 
 - An agent app: add a custom connector with `<address of the site>/mcp`, choose to sign in, and choose automatic registration if the app asks how it identifies itself.
-- Claude Code: `claude mcp add --transport http deepge <address of the site>/mcp`, then `claude mcp login deepge`.
-- Codex: `codex mcp add deepge --url <address of the site>/mcp`, then `codex mcp login deepge`.
+- Claude Code: `claude mcp add --transport http DeepGE <address of the site>/mcp`, then `claude mcp login DeepGE`.
+- Codex: `codex mcp add DeepGE --url <address of the site>/mcp`, then `codex mcp login DeepGE`.
 
 The commands add the server alone, because the plugins of Claude Code, Codex and Antigravity always use `https://deepcrispr.info`.
 

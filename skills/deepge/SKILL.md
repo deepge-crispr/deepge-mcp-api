@@ -14,10 +14,10 @@ The DeepGE tools are `list_web_servers`, `describe_web_server`, `submit_job`, `g
 
 If none of them is available, the DeepGE MCP server is not connected. Run the job with the scripts (below), or tell the user how to add the server. Do not make up results:
 
-- Claude Code: `claude mcp add --transport http deepge https://deepcrispr.info/mcp`
-- Codex: `codex mcp add deepge --url https://deepcrispr.info/mcp`
+- Claude Code: `claude mcp add --transport http DeepGE https://deepcrispr.info/mcp`
+- Codex: `codex mcp add DeepGE --url https://deepcrispr.info/mcp`
 
-A site with sign-in answers a program that has not signed in with a request to sign in. The user adds the server alone with that site's address in place of `https://deepcrispr.info` (the Claude Code plugin always uses that address), then signs in once, in the browser, as themselves: `claude mcp login deepge` in Claude Code or `codex mcp login deepge` in Codex.
+A site with sign-in answers a program that has not signed in with a request to sign in. The user adds the server alone with that site's address in place of `https://deepcrispr.info` (the Claude Code plugin always uses that address), then signs in once, in the browser, as themselves: `claude mcp login DeepGE` in Claude Code or `codex mcp login DeepGE` in Codex.
 
 When the server connects it sends its own instructions: how to run a web server, the limits, and the rule on citing. Follow them. They are the source for how the tools work; this skill adds what to do around them.
 

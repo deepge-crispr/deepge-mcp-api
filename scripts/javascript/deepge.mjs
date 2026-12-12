@@ -549,9 +549,25 @@ function lastMessages(answer) {
   return tail ? `Last messages of the job:\n${tail.split("\n").map((line) => `  ${line}\n`).join("")}` : "";
 }
 
+// What a job is said to be doing, by its status. These are the program's own words: the site's messages are written for an AI agent.
+const STATUS_WORDS = new Map([
+  ["pending", "The job is waiting its turn and starts by itself."],
+  ["submitted", "The job is waiting its turn and starts by itself."],
+  ["creating", "The job is starting while the model loads."],
+  ["running", "The job is running."],
+  ["restarting", "The job is running."],
+  ["succeeded", "The job finished and its results are ready."],
+  ["failed", "The job failed."],
+]);
+
+function wordsOf(answer) {
+  const status = textOf(answer.status);
+  return status ? STATUS_WORDS.get(status) ?? "The job is waiting to start." : "";
+}
+
 function statusText(answer) {
   let text = titleOf(answer);
-  for (const field of ["message", "note"]) text += textOf(answer[field]) ? `${answer[field]}\n` : "";
+  for (const part of [wordsOf(answer), textOf(answer.note)]) text += part ? `${part}\n` : "";
   if (answer.results_ready === true && textOf(answer.results_deleted_after)) text += `Results are kept until ${answer.results_deleted_after}.\n`;
   return text + partsOf(answer, false) + lastMessages(answer);
 }
@@ -760,8 +776,8 @@ function tellSubmitted(settings, answer, data, stream) {
   if (settings.json) {
     sayRaw(data, stream);
   } else {
-    const message = textOf(answer.message);
-    say(`job_id: ${answer.job_id}\n${message ? `${message}\n` : ""}`, stream);
+    const page = textOf(answer.links?.web);
+    say(`job_id: ${answer.job_id}\n${page ? `The job was submitted and its page is ${page}\n` : ""}`, stream);
   }
 }
 
@@ -811,7 +827,10 @@ async function follow(settings, jobId, stream) {
     const status = textOf(answer.status);
     if (status !== last) {
       if (settings.json) sayRaw(data, stream);
-      else say(`${status}: ${textOf(answer.message)}\n`, stream);
+      else {
+        const words = wordsOf(answer);
+        say(words ? `${status}: ${words}\n` : `${status}\n`, stream);
+      }
       last = status;
     }
     if (answer.done === true) {

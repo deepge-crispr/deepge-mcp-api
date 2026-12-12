@@ -256,9 +256,18 @@ def parts_of($notes):
   | if length > 0 then "Parts:\n" + add else "" end;
 def title_of: "Job " + (.job_id | text) + (if ((.web_server | text) != "") then " (" + .web_server + ")" else "" end) + ": " + (.status | text) + "\n";
 def last_messages: (.log_tail | text) as $t | if $t != "" then "Last messages of the job:\n" + ($t | lines("  ")) else "" end;
+def status_words:
+  (.status | text) as $s
+  | if $s == "" then ""
+    elif $s == "pending" or $s == "submitted" then "The job is waiting its turn and starts by itself."
+    elif $s == "creating" then "The job is starting while the model loads."
+    elif $s == "running" or $s == "restarting" then "The job is running."
+    elif $s == "succeeded" then "The job finished and its results are ready."
+    elif $s == "failed" then "The job failed."
+    else "The job is waiting to start." end;
 def status_text:
   title_of
-  + ((.message | text) | if . != "" then . + "\n" else "" end)
+  + (status_words | if . != "" then . + "\n" else "" end)
   + ((.note | text) | if . != "" then . + "\n" else "" end)
   + (if .results_ready == true and ((.results_deleted_after | text) != "") then "Results are kept until " + .results_deleted_after + ".\n" else "" end)
   + parts_of(false) + last_messages;
@@ -791,7 +800,7 @@ tell_submitted() { # tell_submitted out|err
   if [ "$OPT_JSON" = 1 ]; then
     emit_raw "$1" "$HTTP_BODY"
   else
-    jq_emit "$1" "$HTTP_BODY" '"job_id: " + (.job_id | text) + "\n" + ((.message | text) | if . != "" then . + "\n" else "" end)'
+    jq_emit "$1" "$HTTP_BODY" '"job_id: " + (.job_id | text) + "\n" + ((.links | if type == "object" then (.web | text) else "" end) | if . != "" then "The job was submitted and its page is " + . + "\n" else "" end)'
   fi
 }
 
@@ -942,7 +951,7 @@ follow() { # follow JOB_ID out|err
     api GET "$(job_path "$job" "?wait=$hold")" 200
     status=$(jq_value "$HTTP_BODY" '.status | text')
     if [ $seen_one = 0 ] || [ "$status" != "$last" ]; then
-      if [ "$OPT_JSON" = 1 ]; then emit_raw "$stream" "$HTTP_BODY"; else jq_emit "$stream" "$HTTP_BODY" '(.status | text) + ": " + (.message | text) + "\n"'; fi
+      if [ "$OPT_JSON" = 1 ]; then emit_raw "$stream" "$HTTP_BODY"; else jq_emit "$stream" "$HTTP_BODY" '(.status | text) + (status_words | if . != "" then ": " + . else "" end) + "\n"'; fi
       last=$status seen_one=1
     fi
     if [ "$(jq_value "$HTTP_BODY" '.done == true')" = true ]; then

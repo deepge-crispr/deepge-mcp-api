@@ -627,9 +627,27 @@ last_messages <- function(answer) {
   if (nzchar(tail)) paste0("Last messages of the job:\n", paste0("  ", split_lines(tail), "\n", collapse = "")) else ""
 }
 
+# What a job is said to be doing, by its status. These are the program's own words: the site's messages are written for an AI agent.
+STATUS_WORDS <- list(
+  pending = "The job is waiting its turn and starts by itself.",
+  submitted = "The job is waiting its turn and starts by itself.",
+  creating = "The job is starting while the model loads.",
+  running = "The job is running.",
+  restarting = "The job is running.",
+  succeeded = "The job finished and its results are ready.",
+  failed = "The job failed."
+)
+
+words_of <- function(answer) {
+  status <- text_of(answer[["status"]])
+  if (!nzchar(status)) return("")
+  words <- STATUS_WORDS[[status]]
+  if (is.null(words)) "The job is waiting to start." else words
+}
+
 status_text <- function(answer) {
   text <- title_of(answer)
-  for (field in c("message", "note")) if (nzchar(text_of(answer[[field]]))) text <- paste0(text, answer[[field]], "\n")
+  for (part in c(words_of(answer), text_of(answer[["note"]]))) if (nzchar(part)) text <- paste0(text, part, "\n")
   if (identical(answer[["results_ready"]], TRUE) && nzchar(text_of(answer[["results_deleted_after"]]))) {
     text <- paste0(text, sprintf("Results are kept until %s.\n", answer[["results_deleted_after"]]))
   }
@@ -873,8 +891,9 @@ tell_submitted <- function(settings, answer, data, stream) {
   if (settings$json) {
     say_raw(data, stream)
   } else {
-    message <- text_of(answer[["message"]])
-    say(paste0("job_id: ", answer[["job_id"]], "\n", if (nzchar(message)) paste0(message, "\n") else ""), stream)
+    links <- answer[["links"]]
+    page <- if (is.list(links)) text_of(links[["web"]]) else ""
+    say(paste0("job_id: ", answer[["job_id"]], "\n", if (nzchar(page)) paste0("The job was submitted and its page is ", page, "\n") else ""), stream)
   }
 }
 
@@ -931,7 +950,10 @@ follow <- function(settings, job_id, stream) {
     answer <- reply$answer
     status <- text_of(answer[["status"]])
     if (is.null(last) || status != last) {
-      if (settings$json) say_raw(reply$data, stream) else say(paste0(status, ": ", text_of(answer[["message"]]), "\n"), stream)
+      if (settings$json) say_raw(reply$data, stream) else {
+        words <- words_of(answer)
+        say(paste0(status, if (nzchar(words)) paste0(": ", words) else "", "\n"), stream)
+      }
       last <- status
     }
     if (identical(answer[["done"]], TRUE)) {

@@ -1168,11 +1168,30 @@ function Get-LastMessages {
     return $builder.ToString()
 }
 
+# What a job is said to be doing, by its status. These are the program's own words: the site's messages are written for an AI agent.
+$script:STATUS_WORDS = @{
+    'pending'    = 'The job is waiting its turn and starts by itself.'
+    'submitted'  = 'The job is waiting its turn and starts by itself.'
+    'creating'   = 'The job is starting while the model loads.'
+    'running'    = 'The job is running.'
+    'restarting' = 'The job is running.'
+    'succeeded'  = 'The job finished and its results are ready.'
+    'failed'     = 'The job failed.'
+}
+
+function Get-StatusWords {
+    param($Answer)
+    $status = Get-Text $Answer['status']
+    if ($status -ceq '') { return '' }
+    if ($script:STATUS_WORDS.ContainsKey($status)) { return $script:STATUS_WORDS[$status] }
+    return 'The job is waiting to start.'
+}
+
 function Get-StatusText {
     param($Answer)
     $text = Get-TitleText $Answer
-    foreach ($field in 'message', 'note') {
-        if ((Get-Text $Answer[$field]) -cne '') { $text += $Answer[$field] + "`n" }
+    foreach ($part in (Get-StatusWords $Answer), (Get-Text $Answer['note'])) {
+        if ($part -cne '') { $text += $part + "`n" }
     }
     if ((Test-True $Answer['results_ready']) -and ((Get-Text $Answer['results_deleted_after']) -cne '')) {
         $text += 'Results are kept until ' + $Answer['results_deleted_after'] + ".`n"
@@ -1519,9 +1538,10 @@ function Write-Submitted {
     if ($Settings.Json) {
         Write-RawAnswer $Data $ToError
     } else {
-        $message = Get-Text $Answer['message']
+        $links = $Answer['links']
+        $page = if (Test-JsonObject $links) { Get-Text $links['web'] } else { '' }
         $text = 'job_id: ' + $Answer['job_id'] + "`n"
-        if ($message -cne '') { $text += $message + "`n" }
+        if ($page -cne '') { $text += 'The job was submitted and its page is ' + $page + "`n" }
         Write-Text $text $ToError
     }
 }
@@ -1585,7 +1605,7 @@ function Wait-ForJob {
         $answer = $reply.Answer
         $status = Get-Text $answer['status']
         if (($null -eq $last) -or ($status -cne $last)) {
-            if ($Settings.Json) { Write-RawAnswer $reply.Data $ToError } else { Write-Text ($status + ': ' + (Get-Text $answer['message']) + "`n") $ToError }
+            if ($Settings.Json) { Write-RawAnswer $reply.Data $ToError } else { $words = Get-StatusWords $answer; Write-Text ($(if ($words -cne '') { $status + ': ' + $words } else { $status }) + "`n") $ToError }
             $last = $status
         }
         if (Test-True $answer['done']) {

@@ -562,10 +562,27 @@ def last_messages(answer):
     return "Last messages of the job:\n" + "".join("  %s\n" % line for line in tail.split("\n")) if tail else ""
 
 
+# What a job is said to be doing, by its status. These are the program's own words: the site's messages are written for an AI agent.
+STATUS_WORDS = {
+    "pending": "The job is waiting its turn and starts by itself.",
+    "submitted": "The job is waiting its turn and starts by itself.",
+    "creating": "The job is starting while the model loads.",
+    "running": "The job is running.",
+    "restarting": "The job is running.",
+    "succeeded": "The job finished and its results are ready.",
+    "failed": "The job failed.",
+}
+
+
+def words_of(answer):
+    status = text_of(answer.get("status"))
+    return STATUS_WORDS.get(status, "The job is waiting to start.") if status else ""
+
+
 def status_text(answer):
     text = title_of(answer)
-    for field in ("message", "note"):
-        text += text_of(answer.get(field)) + "\n" if text_of(answer.get(field)) else ""
+    for part in (words_of(answer), text_of(answer.get("note"))):
+        text += part + "\n" if part else ""
     if answer.get("results_ready") is True and text_of(answer.get("results_deleted_after")):
         text += "Results are kept until %s.\n" % answer["results_deleted_after"]
     return text + parts_of(answer, False) + last_messages(answer)
@@ -766,8 +783,9 @@ def tell_submitted(settings, answer, data, stream):
     if settings.json:
         say_raw(data, stream)
     else:
-        message = text_of(answer.get("message"))
-        say("job_id: %s\n%s" % (answer["job_id"], message + "\n" if message else ""), stream)
+        links = answer.get("links")
+        page = text_of(links.get("web")) if isinstance(links, dict) else ""
+        say("job_id: %s\n%s" % (answer["job_id"], "The job was submitted and its page is %s\n" % page if page else ""), stream)
 
 
 def tell_table(settings, answer, data):
@@ -819,7 +837,8 @@ def follow(settings, job_id, stream):
             if settings.json:
                 say_raw(data, stream)
             else:
-                say("%s: %s\n" % (status, text_of(answer.get("message"))), stream)
+                words = words_of(answer)
+                say("%s: %s\n" % (status, words) if words else "%s\n" % status, stream)
             last = status
         if answer.get("done") is True:
             if status == "failed":

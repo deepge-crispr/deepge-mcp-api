@@ -118,6 +118,8 @@ run() {
 }
 # said LANGUAGE CASE out|err PATTERN: a line of the output is as expected
 said() { if grep -q -- "$4" "$WORK/$3"; then pass "$1" "$2"; else fail "$1" "$2" "no line like $4 in $3"; fi; }
+# unsaid LANGUAGE CASE STREAM PATTERN: no line of the output (out or err) is like the pattern
+unsaid() { if grep -q -- "$4" "$WORK/$3"; then fail "$1" "$2" "a line like $4 is in $3"; else pass "$1" "$2"; fi; }
 # same LANGUAGE CASE FILE FILE: the same bytes
 same() { if cmp -s "$3" "$4"; then pass "$1" "$2"; else fail "$1" "$2" "not the same bytes"; fi; }
 # isjson LANGUAGE CASE JQ_CONDITION: the output is JSON and the condition holds
@@ -255,8 +257,10 @@ cases_job() {
     fail "$l" submit_prints_the_job_id
     return
   fi
-  run "$l" wait 0 wait "$job"
-  run "$l" status 0 status "$job" && said "$l" status_says_done out ': succeeded$'
+  said "$l" submit_says_where_the_job_is out '^The job was submitted and its page is http'
+  unsaid "$l" submit_has_no_instruction_for_an_agent out 'Ask for the status\|`done`'
+  run "$l" wait 0 wait "$job" && unsaid "$l" wait_has_no_instruction_for_an_agent out 'Ask for the status\|`done`'
+  run "$l" status 0 status "$job" && said "$l" status_says_done out ': succeeded$' && said "$l" status_says_it_in_words out '^The job finished and its results are ready\.$'
   run "$l" status_wait 0 status "$job" --wait 1
   run "$l" status_logs 0 status "$job" --logs && said "$l" status_logs_are_headed out '^Log of the job'
   run "$l" status_logs_json 0 status "$job" --tail 1 --json && isjson "$l" status_logs_json_holds_the_log '(.logs | length) == 1 and (.logs[0].lines_shown <= 1)'

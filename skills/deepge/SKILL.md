@@ -62,7 +62,7 @@ This is the part that is easy to leave out and must not be. Every answer with re
 
 ## Scripts
 
-The kit has the REST interface as scripts in four languages: `scripts/python/deepge.py`, `scripts/shell/deepge.sh`, `scripts/r/deepge.R` and `scripts/javascript/deepge.mjs`. They need no MCP, so an agent with or without MCP can run them, and they do what the MCP tools cannot: write the result files to disk. MCP gives the tools, the scripts give files on disk. Use the language that is installed.
+The kit has the REST interface as scripts in five languages: `scripts/python/deepge.py`, `scripts/shell/deepge.sh`, `scripts/r/deepge.R`, `scripts/javascript/deepge.mjs` and `scripts/powershell/deepge.ps1`. They need no MCP, so an agent with or without MCP can run them, and they do what the MCP tools cannot: write the result files to disk. MCP gives the tools, the scripts give files on disk. Use the language that is installed.
 
 Put the inputs in a file, as in the steps above, and run the whole job:
 

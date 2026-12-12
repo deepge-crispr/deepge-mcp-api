@@ -82,6 +82,13 @@ async def _sent_as_blank(file: Any) -> bool:
     return True
 
 
+def _release(file: Any) -> None:
+    """Delete now the file that a large upload keeps its bytes in, so that it does not wait for the upload object to be collected."""
+    kept = getattr(file, "_path", None)  # a small upload keeps its bytes in memory and has no file
+    if kept is not None:
+        kept.unlink(missing_ok=True)
+
+
 @asynccontextmanager
 async def multipart(request: Request) -> AsyncIterator[tuple[Any, dict[str, Uploaded]]]:
     """The JSON of a ``multipart/form-data`` request and its files, read as the page reads an upload.
@@ -104,7 +111,7 @@ async def multipart(request: Request) -> AsyncIterator[tuple[Any, dict[str, Uplo
                 if name in uploads:
                     raise AgentError("invalid_request", f"The file '{name}' is sent twice: send one part for each input that takes a file.", 400)
                 file = await create_file_upload(value)
-                stack.callback(getattr(file, "_finalizer", lambda: None))
+                stack.callback(_release, file)
                 uploads[name] = Uploaded(file, await _sent_as_blank(file))
             elif name == "request":
                 try:

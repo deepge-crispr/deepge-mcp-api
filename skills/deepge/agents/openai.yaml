@@ -1,0 +1,3 @@
+interface:
+  display_name: "DeepGE"
+  short_description: "Runs a web server and reports the results with papers to cite"

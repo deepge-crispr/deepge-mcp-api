@@ -1,0 +1,4 @@
+# ChatGPT refuses an uploaded plugin that holds .mcp.json, so the ZIP file that GitHub makes of the kit leaves it out.
+# The repository keeps the file: Claude Code and Codex read it when they add the plugin from GitHub.
+.mcp.json export-ignore
+.gitattributes export-ignore

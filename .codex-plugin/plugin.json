@@ -1,0 +1,30 @@
+{
+  "name": "deepge",
+  "version": "0.1.0",
+  "description": "Lets an agent run the web servers of DeepGE, a unified web and MCP genome editing platform. Every result comes with the papers to cite.",
+  "author": {
+    "name": "DeepGE",
+    "url": "https://deepcrispr.info"
+  },
+  "homepage": "https://deepcrispr.info/api",
+  "repository": "https://github.com/deepge-crispr/deepge-mcp-api",
+  "license": "Apache-2.0",
+  "keywords": [
+    "crispr",
+    "genome-editing",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "DeepGE",
+    "shortDescription": "Run genome editing web servers",
+    "longDescription": "The agent runs a genome editing web server at https://deepcrispr.info for you, follows the job to its end and reports the results with the papers to cite.\n\n- The web servers predict guide RNA activity or editing outcomes, or design guides and pegRNAs, for CRISPR-Cas nucleases, base editors and prime editors.\n- The plugin is for researchers who work with genome editing.\n- Results are research predictions of published models, not measurements.\n- A job usually starts after a wait of a few seconds to over ten minutes, then runs from seconds to many minutes.\n- The site allows at most 3 jobs a minute and 60 an hour.\n- Results are kept for 93 days after the job is submitted.",
+    "developerName": "DeepGE",
+    "category": "Education & Research",
+    "capabilities": [],
+    "websiteURL": "https://deepcrispr.info",
+    "supportURL": "https://deepcrispr.info/support",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

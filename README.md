@@ -297,16 +297,20 @@ The inputs of a job go to the DeepGE service, and on a site without sign-in anyo
 
 | Path | What it is |
 | - | - |
-| `.claude-plugin/` | The plugin manifest and the marketplace that lists it, which Codex reads as well. |
+| `.claude-plugin/` | The plugin manifest that Claude Code reads, and the marketplace file that lists the plugin for Claude Code and Codex alike. |
+| `.codex-plugin/` | `plugin.json`, the manifest that Codex reads, and that ChatGPT reads when a person uploads the kit's ZIP file as a plugin. It gives the name, the descriptions and the icon that those two show. |
 | `.mcp.json` | The MCP server the plugin of Claude Code and Codex adds. |
-| `skills/deepge/` | The agent skill (Agent Skills format), for Claude Code, Codex and Antigravity: `SKILL.md` and its references on citing and on the REST interface. |
+| `.gitattributes` | Keeps `.mcp.json`, and itself, out of the ZIP file that GitHub makes of the kit. ChatGPT refuses an uploaded plugin that holds `.mcp.json`. The repository keeps `.mcp.json`, which Claude Code and Codex read when they add the plugin from GitHub. |
+| `skills/deepge/` | The agent skill (Agent Skills format), for Claude Code, Codex and Antigravity: `SKILL.md` and its references on citing and on the REST interface. `agents/openai.yaml` gives ChatGPT the skill's display name and its one-line description. |
 | `codex/config.toml` | The Codex configuration for the server. |
 | `gemini-extension.json` | The Gemini CLI extension manifest: the server and the skill that `gemini extensions install` adds. |
 | `.antigravity-plugin/` | The Antigravity plugin manifest. |
 | `mcp_config.json` | The MCP server that the Antigravity plugin adds. |
+| `assets/` | `icon.png`, the plugin's icon, and `NOTICE.txt`, the licence notice of the icon's artwork. |
 | `scripts/` | The REST interface from Python, shell, R, JavaScript and PowerShell, with the same command line in each: `python/`, `shell/`, `r/`, `javascript/`, `powershell/` and a `README.md`. |
 | `server/` | The code of the MCP server, which is part of the DeepGE web application and does not run on its own. |
 | `tests/run_scripts.sh` | Tries the scripts against a site, for every language that is installed. It submits jobs only to your own computer unless told otherwise. |
+| `tests/check_archive.py` | Checks the ZIP file that GitHub makes of the kit: that it holds no `.mcp.json`, that the Codex manifest meets the checks a ChatGPT upload makes, and that the plugin has one name in every manifest. Run it in the kit's folder after a commit. It needs only Python. |
 
 ## License
 

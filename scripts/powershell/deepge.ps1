@@ -5,7 +5,7 @@
 # This file runs on Windows PowerShell 5.1, the one built into Windows 10 and 11, and on PowerShell 7 and later, using only what those two
 # ship with: their own commands and the .NET classes that come with them. Run it as
 # `powershell -NoProfile -ExecutionPolicy Bypass -File deepge.ps1 --help`, with `pwsh` in place of `powershell` for PowerShell 7. The Python,
-# shell, R and JavaScript versions in the folders beside this one have the same command line, say the same words and end with the same exit codes.
+# Shell, R and JavaScript versions in the folders beside this one have the same command line, say the same words and end with the same exit codes.
 #
 # The options are read from $args by hand, because they are written --like-this and a param() block would take them for PowerShell's own.
 # What is said about an answer goes out as UTF-8 bytes written straight to standard output and standard error, so that no code page changes a

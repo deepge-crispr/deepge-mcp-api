@@ -247,7 +247,7 @@ The endpoint is Streamable HTTP: one JSON-RPC message in each POST, one JSON ans
 
 ## Scripts
 
-The REST interface of the site, `https://deepcrispr.info/api/v1`, needs no MCP. The [`scripts/`](scripts/) folder has a program for it in Python, shell, R, JavaScript and PowerShell. They have the same command line and say the same words. The PowerShell one runs on Windows with nothing to install. The scripts use `https://deepcrispr.info` unless `DEEPGE_SITE` names another site; [A site with sign-in](#a-site-with-sign-in) says what a site that asks for a sign-in needs. Each one runs a web server, follows the job and writes the result files to a folder. The site says which web servers exist, so list them, read what one takes, and run it:
+The REST interface of the site, `https://deepcrispr.info/api/v1`, needs no MCP. The [`scripts/`](scripts/) folder has a program for it in Python, Shell, R, JavaScript and PowerShell. They have the same command line and say the same words. The PowerShell one runs on Windows with nothing to install. The scripts use `https://deepcrispr.info` unless `DEEPGE_SITE` names another site; [A site with sign-in](#a-site-with-sign-in) says what a site that asks for a sign-in needs. Each one runs a web server, follows the job and writes the result files to a folder. The site says which web servers exist, so list them, read what one takes, and run it:
 
 ```bash
 python3 scripts/python/deepge.py servers
@@ -311,7 +311,7 @@ The inputs of a job go to the DeepGE service, and on a site without sign-in anyo
 | `.antigravity-plugin/` | The Antigravity plugin manifest. |
 | `mcp_config.json` | The MCP server that the Antigravity plugin adds. |
 | `assets/` | `icon.png`, the plugin's icon, and `NOTICE.txt`, the licence notice of the icon's artwork. |
-| `scripts/` | The REST interface from Python, shell, R, JavaScript and PowerShell, with the same command line in each: `python/`, `shell/`, `r/`, `javascript/`, `powershell/` and a `README.md`. |
+| `scripts/` | The REST interface from Python, Shell, R, JavaScript and PowerShell, with the same command line in each: `python/`, `shell/`, `r/`, `javascript/`, `powershell/` and a `README.md`. |
 | `server/` | The code of the MCP server, which is part of the DeepGE web application and does not run on its own. |
 | `tests/run_scripts.sh` | Tries the scripts against a site, for every language that is installed. It submits jobs only to your own computer unless told otherwise. |
 | `tests/check_archive.py` | Checks the ZIP file that GitHub makes of the kit: that it holds no `.mcp.json`, that the Codex manifest meets the checks a ChatGPT upload makes, and that the plugin has one name in every manifest. Run it in the kit's folder after a commit. It needs only Python. |

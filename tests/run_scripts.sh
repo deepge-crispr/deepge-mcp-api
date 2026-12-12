@@ -14,7 +14,7 @@
 # without it for the second.
 #
 # The programs are found on the PATH: python3 for Python, Rscript (with httr2 and jsonlite) for R, node for JavaScript and pwsh (PowerShell 7),
-# or else powershell (Windows PowerShell 5.1), for PowerShell; bash, curl and jq are needed by the shell version and by this test. A language
+# or else powershell (Windows PowerShell 5.1), for PowerShell; bash, curl and jq are needed by the Shell version and by this test. A language
 # that is not installed is skipped. The exit code is 1 when a case failed.
 set -u
 

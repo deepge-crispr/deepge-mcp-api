@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run the web servers of a DeepGE site from the command line, through the REST interface of the site.
 
-This file needs Python and nothing else. Run it as `python3 deepge.py --help`. The shell, R and JavaScript versions in the folders
+This file needs Python and nothing else. Run it as `python3 deepge.py --help`. The Shell, R and JavaScript versions in the folders
 beside this one have the same command line, say the same words and end with the same exit codes.
 """
 import http.client

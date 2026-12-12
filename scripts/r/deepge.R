@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Run the web servers of a DeepGE site from the command line, through the REST interface of the site.
 #
-# This file needs R with the packages httr2 and jsonlite. Run it as `Rscript deepge.R --help`. The Python, shell and JavaScript versions in
+# This file needs R with the packages httr2 and jsonlite. Run it as `Rscript deepge.R --help`. The Python, Shell and JavaScript versions in
 # the folders beside this one have the same command line, say the same words and end with the same exit codes.
 #
 # The functions can be used from R as well: after source("deepge.R"), deepge_main(c("servers")) does what `Rscript deepge.R servers` does and

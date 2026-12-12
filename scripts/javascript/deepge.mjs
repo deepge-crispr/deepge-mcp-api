@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Run the web servers of a DeepGE site from the command line, through the REST interface of the site.
 //
-// This file needs Node.js and nothing else: no packages. Run it as `node deepge.mjs --help`. The Python, shell and R versions in the folders
+// This file needs Node.js and nothing else: no packages. Run it as `node deepge.mjs --help`. The Python, Shell and R versions in the folders
 // beside this one have the same command line, say the same words and end with the same exit codes.
 import { lstat, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { createWriteStream } from "node:fs";

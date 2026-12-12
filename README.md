@@ -10,9 +10,9 @@ The MCP/API belongs to the DeepGE site itself:
 
 **MCP** (the Model Context Protocol) is how an agent learns what a service can do. You add one address, and the agent knows how to use DeepGE. The **API** is for scripts and programs that call the service directly. Both run the same web servers as the site, with the same inputs, and give the same results.
 
-If you use an agent app, start with [An agent app](#an-agent-app) and add the platform. If you work in a terminal, [Claude Code](#claude-code), [Codex](#codex) and [Antigravity](#antigravity) need one or two commands, and [Scripts](#scripts) runs a job without an agent. [Contents](#contents) lists what the repository holds.
+If you use an agent app, start with [An agent app](#an-agent-app) and add DeepGE there. If you work in a terminal, [Claude Code](#claude-code), [Codex](#codex) and [Antigravity](#antigravity) need one or two commands, and [Scripts](#scripts) runs a job without an agent. [Contents](#contents) lists what the repository holds.
 
-`https://deepcrispr.info` needs no registration and no logging in; [A site with sign-in](#a-site-with-sign-in) covers DeepGE sites, including `https://edu.deepcrispr.info`, that are only for verified individuals.
+`https://deepcrispr.info` needs no registration and no logging in. Some DeepGE sites are only for verified individuals, `https://edu.deepcrispr.info` for example, and [A site with sign-in](#a-site-with-sign-in) says what they need.
 
 ## An agent app
 
@@ -202,7 +202,7 @@ qwen mcp add --scope user --transport http DeepGE https://deepcrispr.info/mcp
 
 ## A site with sign-in
 
-While `https://deepcrispr.info` does not require logging in, a DeepGE site that is only for verified individuals (`https://edu.deepcrispr.info`, for example) requires logging in. Use the address of the site in place of `https://deepcrispr.info`, and sign in once:
+`https://deepcrispr.info` does not ask you to log in. A DeepGE site that is only for verified individuals, `https://edu.deepcrispr.info` for example, asks you to log in. Use the address of that site in place of `https://deepcrispr.info`, and sign in once:
 
 - An agent app: add a custom connector with `<address of the site>/mcp`, choose to sign in, and choose automatic registration if the app asks how it identifies itself.
 - Claude Code: `claude mcp add --transport http DeepGE <address of the site>/mcp`, then `claude mcp login DeepGE`.
@@ -210,9 +210,9 @@ While `https://deepcrispr.info` does not require logging in, a DeepGE site that 
 
 The commands add the server alone, because the plugins of Claude Code, Codex and Antigravity always use `https://deepcrispr.info`.
 
-Your browser opens the site's sign-in, and then a page that asks whether the application may use DeepGE for you. The agent acts as you: it sees your jobs, and the site's limits on jobs apply to it. Access ends after a time without use, which the MCP/API page of the site states, or when you are removed from the list of verified people.
+Your browser opens the site's sign-in, and then a page that asks whether the application may use DeepGE for you. The agent acts as you: it sees your jobs, and the site's limits on jobs apply to it. Access ends after a time without use, or when you are removed from the list of verified people. The MCP/API page of the site says how long that time is.
 
-The scripts take the address in `DEEPGE_SITE` and an access token in `DEEPGE_TOKEN`, and on a site with sign-in they stop without a token. They do not sign in by themselves: a token comes from the same sign-in, which a program has to be built to complete, and the **Signing in** section of the site's MCP/API page says what that takes. If you have no token, run the job through Claude Code or Codex instead, which sign in for you.
+The scripts take the address in `DEEPGE_SITE` and an access token in `DEEPGE_TOKEN`. On a site with sign-in they stop without a token. They do not sign in by themselves: the token comes from the same sign-in, and a program has to be built to complete it. The **Signing in** section of the site's MCP/API page says what that takes. If you have no token, run the job through Claude Code or Codex instead, which sign in for you.
 
 ## Tools
 
@@ -234,20 +234,20 @@ An input written with `?` is optional. `submit_job` is the only tool that starts
 A job goes in five steps:
 
 1. `list_web_servers`, then `describe_web_server` for the one that fits.
-2. `submit_job` with `dry_run` true checks the request and starts nothing. The check is optional: a request that is already complete can go straight to the next step, which refuses a request it cannot run in the same way, and nothing is submitted and nothing counted.
+2. `submit_job` with `dry_run` true checks the request and starts nothing. The check is optional. A complete request can go straight to the next step, which refuses a request it cannot run in the same way, and nothing is submitted and nothing counted.
 3. `submit_job`, which gives the `job_id`.
 4. `get_job_status` with `wait`, repeated while `done` is false.
 5. `get_job_results`.
 
-A `job_id` may also be the id of a stored example, which `describe_web_server` lists under `sample_outputs`: `get_job_status`, `get_job_results` and `get_citations` read it as they read a job, and an example is kept permanently.
+A `job_id` may also be the id of a stored example, which `describe_web_server` lists under `sample_outputs`. `get_job_status`, `get_job_results` and `get_citations` read an example as they read a job, and an example is kept permanently.
 
 When a client connects, the server sends its own instructions: the rule on citing, how to run a web server, and the limits. The skill of the kit tells the agent to follow them.
 
-The endpoint is Streamable HTTP: one JSON-RPC message in each POST, one JSON answer. There is no session and no stream, so `GET` and `DELETE` on the endpoint answer 405. The server offers tools and nothing else: a client finds no resources and no prompts. A tool answers in a text block with the JSON of the answer and, when there are papers to cite, a last block with the instruction and the references. A request that is wrong for a tool is a result with `isError: true` that says what to correct. The tools of the MCP endpoint, with their input schemas: the result of `tools/list`.
+The endpoint is Streamable HTTP: one JSON-RPC message in each POST, one JSON answer. There is no session and no stream, so `GET` and `DELETE` on the endpoint answer 405. The server offers tools and nothing else: a client finds no resources and no prompts. A tool answers in a text block with the JSON of the answer. When there are papers to cite, a last block carries them with the instruction. A request that is wrong for a tool comes back as a result with `isError: true` that says what to correct. `tools/list` gives the tools with their input schemas.
 
 ## Scripts
 
-The REST interface of the site, `https://deepcrispr.info/api/v1`, needs no MCP. The [`scripts/`](scripts/) folder has a program for it in Python, Shell, R, JavaScript and PowerShell. They have the same command line and say the same words. The PowerShell one runs on Windows with nothing to install. The scripts use `https://deepcrispr.info` unless `DEEPGE_SITE` names another site; [A site with sign-in](#a-site-with-sign-in) says what a site that asks for a sign-in needs. Each one runs a web server, follows the job and writes the result files to a folder. The site says which web servers exist, so list them, read what one takes, and run it:
+The REST interface of the site, `https://deepcrispr.info/api/v1`, needs no MCP. The [`scripts/`](scripts/) folder has a program for it in Python, Shell, R, JavaScript and PowerShell. They have the same command line and say the same words. The PowerShell one runs on Windows with nothing to install. Each one runs a web server, follows the job and writes the result files to a folder. The scripts use `https://deepcrispr.info` unless `DEEPGE_SITE` names another site, and [A site with sign-in](#a-site-with-sign-in) says what a site that asks for a sign-in needs. The site says which web servers exist, so list them, read what one takes, and run it:
 
 ```bash
 python3 scripts/python/deepge.py servers
@@ -255,7 +255,7 @@ python3 scripts/python/deepge.py describe <web_server>
 python3 scripts/python/deepge.py run <web_server> inputs.json --download results
 ```
 
-They end with the papers to cite. Besides a job, they cover the three things a run often needs: a web server that shows a published screen answers at once with the table its search shows, which `--find`, `--sort-by`, `--offset` and `--limit` choose from; `--file INPUT=PATH` sends a file as a part of the request; and `status <job_id> --logs` shows what a job printed, whole or in pieces. [`scripts/README.md`](scripts/README.md) has the commands, the exit codes and an example for each language, and `tests/run_scripts.sh` tries them against a site. The reference of the interface is the site's own Swagger page and the schema it is made from:
+They end with the papers to cite. Besides a job, they cover three things a run often needs. A web server that shows a published screen answers at once with the table its search shows, and `--find`, `--sort-by`, `--offset` and `--limit` choose from it. `--file INPUT=PATH` sends a file as a part of the request. `status <job_id> --logs` shows what a job printed, whole or in pieces. [`scripts/README.md`](scripts/README.md) has the commands, the exit codes and an example for each language, and `tests/run_scripts.sh` tries them against a site. The reference of the interface is the site's own Swagger page and the schema it is made from:
 
 - `/api/v1/docs`
 - `/api/v1/openapi.json`
@@ -277,23 +277,23 @@ The routes are under `https://deepcrispr.info/api/v1`, and requests and answers 
 | `GET /workflows/{workflow_id}/citations` | `get_citations` with a web server | `cite <web_server>` |
 | `GET /jobs/{job_id}/citations` | `get_citations` with a job | `cite --job <job_id>` |
 
-A file is given as the text it holds, inside `inputs`, or as a part of a `multipart/form-data` request named as the input that takes it; the part `request` holds the JSON. A refused request answers `{"error": {"code": ..., "message": ...}}`. A request that cannot be taken answers 422 with every input to correct, a submission that a limit refuses answers 429 with `Retry-After`, and a request larger than the site takes answers 413. [`skills/deepge/references/rest.md`](skills/deepge/references/rest.md) has each answer with its error code.
+A file is given as the text it holds, inside `inputs`, or as a part of a `multipart/form-data` request named as the input that takes it. In such a request the part `request` holds the JSON. A refused request answers `{"error": {"code": ..., "message": ...}}`. A request that cannot be taken answers 422 with every input to correct, a submission that a limit refuses answers 429 with `Retry-After`, and a request larger than the site takes answers 413. [`skills/deepge/references/rest.md`](skills/deepge/references/rest.md) has each answer with its error code.
 
 ## Citing
 
-Every answer with results carries the papers to cite, with an instruction to list them exactly as written and to say that the results were produced with DeepGE. An agent that follows the instruction ends its answer with those references, and the scripts print them as their last lines. The skill makes that a standing rule, and [`skills/deepge/references/citing.md`](skills/deepge/references/citing.md) describes the block (`must_cite`, `reference_list`, `papers`, `sections`). The description of a web server, a check and a submission carry the same papers in `citations` with `reference_list`, and their instruction says that no results have come back yet: list the references when you report results, not before.
+Every answer with results carries the papers to cite. The instruction with them says to list them exactly as written and to say that the results were produced with DeepGE. An agent that follows the instruction ends its answer with those references, and the scripts print them as their last lines. The skill makes that a standing rule, and [`skills/deepge/references/citing.md`](skills/deepge/references/citing.md) describes the block (`must_cite`, `reference_list`, `papers`, `sections`). The description of a web server, a check and a submission carry the same papers in `citations` with `reference_list`. Their instruction says that no results have come back yet: list the references when you report results, not before.
 
 Say that the results were produced with DeepGE, and cite the papers of the web servers and the options your job used.
 
 When you publish a result of DeepGE, cite these papers as for the website (see [Support](https://deepcrispr.info/support)); the agent is asked to list them in every answer.
 
-The same papers are files to download. `https://deepcrispr.info/api/citations` is the index, and `/api/citations/<name>.bib`, `.ris` or `.txt` gives one name at a time, as BibTeX, RIS or text for a reference list, which is also what no extension gives. A name is a web server or one paper: `<name>-extra` gives every paper that the options of that web server can pull in, and `<name>-all` gives both.
+The same papers are files to download. `https://deepcrispr.info/api/citations` is the index. `/api/citations/<name>.bib`, `.ris` or `.txt` gives one name at a time, as BibTeX, RIS or text for a reference list, and the address without an extension gives that text. A name is a web server or one paper: `<name>-extra` gives every paper that the options of that web server can pull in, and `<name>-all` gives both.
 
 ## Limits and data
 
-The site limits how many jobs can be started in a given time. The website's own pages use the same limits. A job that a limit refuses is not counted, and neither is a job refused as wrong. The limits are in the `limits` field of `GET /api/v1/`: `in_words` reads them in one phrase, and `job_submissions` lists each one. A refusal says how long to wait, and the agent waits that long before it asks again. Checking a request (`dry_run`) and reading are free, and a status request is answered within 25 seconds, job done or not. Results are kept for 93 days after the job was submitted, which the answer of `GET /api/v1/` gives as `results_kept_days`.
+The site limits how many jobs can be started in a given time, and the website's own pages use the same limits. A job that a limit refuses is not counted, and neither is a job refused as wrong. A refusal says how long to wait, and the agent waits that long before it asks again. The limits are in the `limits` field of `GET /api/v1/`: `in_words` reads them in one phrase, and `job_submissions` lists each one. Checking a request (`dry_run`) and reading are free. A status request is answered within 25 seconds, job done or not. Results are kept for 93 days after the job was submitted. The answer of `GET /api/v1/` gives the number of days as `results_kept_days`.
 
-A request has a size as well, in `limits.request_bytes` of the same answer: at most 1 MB sent as JSON, and at most 32 MB in all for a request that carries files as parts, on `https://deepcrispr.info`. A file larger than the JSON size is sent through the REST interface, which takes the parts; the MCP endpoint carries JSON only.
+On `https://deepcrispr.info` a request sent as JSON is at most 1 MB, and a request that carries files as parts is at most 32 MB in all. `GET /api/v1/` gives both sizes in `limits.request_bytes`. A file larger than the JSON size is sent through the REST interface, which takes the parts, and the MCP endpoint carries JSON only.
 
 The inputs of a job go to the DeepGE service, and on a site without sign-in anyone who has a job's id can read its results. The skill asks an agent to check with you before it sends inputs that are not published.
 

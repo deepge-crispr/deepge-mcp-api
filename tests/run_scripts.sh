@@ -14,8 +14,9 @@
 # without it for the second.
 #
 # The programs are found on the PATH: python3 for Python, Rscript (with httr2 and jsonlite) for R, node for JavaScript and pwsh (PowerShell 7),
-# or else powershell (Windows PowerShell 5.1), for PowerShell; bash, curl and jq are needed by the Shell version and by this test. A language
-# that is not installed is skipped. The exit code is 1 when a case failed.
+# or else powershell (Windows PowerShell 5.1), for PowerShell; sh, curl and jq are needed by the Shell version, and bash, curl and jq by this test. A language
+# that is not installed is skipped. The Shell version runs under sh; DEEPGE_TEST_SH names another shell to run it under, such as `dash`, `bash --posix`
+# or `busybox sh`. The exit code is 1 when a case failed.
 set -u
 
 REALLY=0
@@ -98,7 +99,7 @@ fi
 command_of() {
   case $1 in
     python) CMD=(python3 "$KIT/scripts/python/deepge.py") ;;
-    shell) CMD=(bash "$KIT/scripts/shell/deepge.sh") ;;
+    shell) CMD=(${DEEPGE_TEST_SH:-sh} "$KIT/scripts/shell/deepge.sh") ;;
     r) CMD=(Rscript "$KIT/scripts/r/deepge.R") ;;
     js) CMD=(node "$KIT/scripts/javascript/deepge.mjs") ;;
     powershell) CMD=("$POWERSHELL" -NoProfile -ExecutionPolicy Bypass -File "$KIT/scripts/powershell/deepge.ps1") ;;

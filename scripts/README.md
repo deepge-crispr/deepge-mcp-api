@@ -5,7 +5,7 @@ The same program in five languages. Each one runs a web server of a DeepGE site 
 | Language | File | What it needs |
 | - | - | - |
 | Python | [`python/deepge.py`](python/deepge.py) | Python, nothing else |
-| Shell | [`shell/deepge.sh`](shell/deepge.sh) | `bash`, `curl` and `jq` |
+| Shell | [`shell/deepge.sh`](shell/deepge.sh) | `sh`, `curl` and `jq` |
 | R | [`r/deepge.R`](r/deepge.R) | R with the packages `httr2` and `jsonlite` |
 | JavaScript | [`javascript/deepge.mjs`](javascript/deepge.mjs) | Node.js, nothing else |
 | PowerShell | [`powershell/deepge.ps1`](powershell/deepge.ps1) | PowerShell, which comes with Windows |
@@ -38,7 +38,7 @@ The site says which web servers exist and what each one takes, so ask it. In the
    ```bash
    deepge check <web_server> inputs.json
    python3 python/deepge.py run <web_server> inputs.json --download results
-   bash shell/deepge.sh run <web_server> inputs.json --download results
+   sh shell/deepge.sh run <web_server> inputs.json --download results
    Rscript r/deepge.R run <web_server> inputs.json --download results
    node javascript/deepge.mjs run <web_server> inputs.json --download results
    powershell -NoProfile -ExecutionPolicy Bypass -File powershell\deepge.ps1 run <web_server> inputs.json --download results

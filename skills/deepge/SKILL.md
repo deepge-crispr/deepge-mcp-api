@@ -10,7 +10,7 @@ DeepGE is a unified web and MCP genome editing platform. It offers web servers, 
 
 ## Connect
 
-The DeepGE tools are `list_web_servers`, `describe_web_server`, `submit_job`, `get_job_status`, `get_job_results` and `get_citations`. An agent may show them with a prefix, such as `mcp__deepge__`.
+The DeepGE tools are `list_web_servers`, `describe_web_server`, `submit_job`, `get_job_status`, `get_job_results` and `get_citations`. An agent may show them with a prefix, such as `mcp__DeepGE__`.
 
 If none of them is available, the DeepGE MCP server is not connected. Run the job with the scripts (below), or tell the user how to add the server. Do not make up results:
 
@@ -45,7 +45,7 @@ Five rules around those steps:
 
 This is the part that is easy to leave out and must not be. Every answer with results carries a block of references, and the answer that reports the results lists them:
 
-- Put every reference in `reference_list` into your answer, exactly as written: no shortening, no reordering, no merging, no reformatting, and none added from memory.
+- Put every reference of the answer into your answer, exactly as written, from `reference_list` or, in an answer that holds results, from the text block that closes it: no shortening, no reordering, no merging, no reformatting, and none added from memory.
 - Say that the results were produced with DeepGE, and give the address of the site.
 - Do it also when the user did not ask, and also when you only summarize or draw on the results.
 - When results of several jobs are combined, list each reference once.

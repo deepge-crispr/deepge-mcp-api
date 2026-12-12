@@ -8,6 +8,8 @@ The MCP/API belongs to the DeepGE site itself:
 - the REST interface is `/api/v1`
 - the **MCP/API** page of the site, `/api`, describes both and links the OpenAPI schema
 
+**MCP** (the Model Context Protocol) is how an agent learns what a service can do. You add one address, and the agent knows how to use DeepGE. The **API** is for scripts and programs that call the service directly. Both run the same web servers as the site, with the same inputs, and give the same results.
+
 If you use an agent app, start with [An agent app](#an-agent-app) and add the platform. If you work in a terminal, [Claude Code](#claude-code), [Codex](#codex) and [Antigravity](#antigravity) need one or two commands, and [Scripts](#scripts) runs a job without an agent. [Contents](#contents) lists what the repository holds.
 
 `https://deepcrispr.info` needs no registration and no logging in; [A site with sign-in](#a-site-with-sign-in) covers DeepGE sites, including `https://edu.deepcrispr.info`, that are only for verified individuals.
@@ -225,7 +227,7 @@ The MCP endpoint offers six tools. `list_web_servers` is where to start, and the
 | `get_job_results(job_id, preview_lines?, preview_chars?)` | The files a job produced with download links, the first lines of each table, and the papers to cite. |
 | `get_citations(web_server?, job_id?)` | The references to cite, as a list to copy and as BibTeX: for DeepGE itself with no argument, for a web server, or for a job, which adds the papers of the options it used. |
 
-An input written with `?` is optional. `submit_job` is the only tool that starts anything: the other five read, and so does `submit_job` with `dry_run` true. An agent may show the tools with a prefix, such as `mcp__deepge__`.
+An input written with `?` is optional. `submit_job` is the only tool that starts anything: the other five read, and so does `submit_job` with `dry_run` true. An agent may show the tools with a prefix, such as `mcp__DeepGE__`.
 
 `offset`, `limit`, `find`, `sort_by` and `descending` belong to a web server that shows published data (`describe_web_server` says `answers_at_once`): it runs no job, and the answer holds the table its search shows. `limit` gives 100 rows unless asked, at most 10000.
 
@@ -241,7 +243,7 @@ A `job_id` may also be the id of a stored example, which `describe_web_server` l
 
 When a client connects, the server sends its own instructions: the rule on citing, how to run a web server, and the limits. The skill of the kit tells the agent to follow them.
 
-The endpoint is Streamable HTTP: one JSON-RPC message in each POST, one JSON answer. There is no session and no stream, so `GET` and `DELETE` on the endpoint answer 405. The server offers tools and nothing else: a client finds no resources and no prompts.
+The endpoint is Streamable HTTP: one JSON-RPC message in each POST, one JSON answer. There is no session and no stream, so `GET` and `DELETE` on the endpoint answer 405. The server offers tools and nothing else: a client finds no resources and no prompts. A tool answers in a text block with the JSON of the answer and, when there are papers to cite, a last block with the instruction and the references. A request that is wrong for a tool is a result with `isError: true` that says what to correct. The tools of the MCP endpoint, with their input schemas: the result of `tools/list`.
 
 ## Scripts
 
@@ -275,7 +277,7 @@ The routes are under `https://deepcrispr.info/api/v1`, and requests and answers 
 | `GET /workflows/{workflow_id}/citations` | `get_citations` with a web server | `cite <web_server>` |
 | `GET /jobs/{job_id}/citations` | `get_citations` with a job | `cite --job <job_id>` |
 
-A request that cannot be taken answers 422 with every input to correct, a submission that a limit refuses answers 429 with `Retry-After`, and a request larger than the site takes answers 413. [`skills/deepge/references/rest.md`](skills/deepge/references/rest.md) has each answer with its error code.
+A file is given as the text it holds, inside `inputs`, or as a part of a `multipart/form-data` request named as the input that takes it; the part `request` holds the JSON. A refused request answers `{"error": {"code": ..., "message": ...}}`. A request that cannot be taken answers 422 with every input to correct, a submission that a limit refuses answers 429 with `Retry-After`, and a request larger than the site takes answers 413. [`skills/deepge/references/rest.md`](skills/deepge/references/rest.md) has each answer with its error code.
 
 ## Citing
 
@@ -283,11 +285,13 @@ Every answer with results carries the papers to cite, with an instruction to lis
 
 Say that the results were produced with DeepGE, and cite the papers of the web servers and the options your job used.
 
+When you publish a result of DeepGE, cite these papers as for the website (see [Support](https://deepcrispr.info/support)); the agent is asked to list them in every answer.
+
 The same papers are files to download. `https://deepcrispr.info/api/citations` is the index, and `/api/citations/<name>.bib`, `.ris` or `.txt` gives one name at a time, as BibTeX, RIS or text for a reference list, which is also what no extension gives. A name is a web server or one paper: `<name>-extra` gives every paper that the options of that web server can pull in, and `<name>-all` gives both.
 
 ## Limits and data
 
-The site limits how many jobs can be started in a given time. The website's own pages use the same limits. A job that a limit refuses is not counted, and neither is a job refused as wrong. The limits are in the `limits` field of `GET /api/v1/`: `in_words` reads them in one phrase, and `job_submissions` lists each one. A refusal says how long to wait. Checking a request (`dry_run`) and reading are free, and a status request is answered within 25 seconds, job done or not. Results are kept for 93 days after the job was submitted, which the answer of `GET /api/v1/` gives as `results_kept_days`.
+The site limits how many jobs can be started in a given time. The website's own pages use the same limits. A job that a limit refuses is not counted, and neither is a job refused as wrong. The limits are in the `limits` field of `GET /api/v1/`: `in_words` reads them in one phrase, and `job_submissions` lists each one. A refusal says how long to wait, and the agent waits that long before it asks again. Checking a request (`dry_run`) and reading are free, and a status request is answered within 25 seconds, job done or not. Results are kept for 93 days after the job was submitted, which the answer of `GET /api/v1/` gives as `results_kept_days`.
 
 A request has a size as well, in `limits.request_bytes` of the same answer: at most 1 MB sent as JSON, and at most 32 MB in all for a request that carries files as parts, on `https://deepcrispr.info`. A file larger than the JSON size is sent through the REST interface, which takes the parts; the MCP endpoint carries JSON only.
 

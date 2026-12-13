@@ -48,7 +48,7 @@ The site says which web servers exist and what each one takes, so ask it. In the
 
 In R, the functions can be used after `source("r/deepge.R")`: `deepge_main(c("servers"))` does what `Rscript r/deepge.R servers` does and gives back the exit code.
 
-In PowerShell, `-ExecutionPolicy Bypass` runs a downloaded script file without changing a setting of your computer. With PowerShell 7 the command is `pwsh`.
+In PowerShell, `-ExecutionPolicy Bypass` runs a downloaded script file without changing a setting of your computer. With PowerShell 7 the command is `pwsh`. If an administrator has set PowerShell on your computer to Constrained Language Mode, the script does not run because of that setting, not because a program is missing: ask your administrator, or use the program in another language or on another computer.
 
 ## The commands
 

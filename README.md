@@ -29,7 +29,7 @@ Start with the marketplace:
 3. Enter `deepge-crispr/deepge-mcp-api`.
 4. Open the plugin `DeepGE`, then choose **Add**.
 
-From your next session the plugin is in **Chat** and in the **Code** tab.
+The plugin works best in the **Code** tab compared to the **Chat** tab.
 
 Or add a custom connector:
 

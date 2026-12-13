@@ -63,7 +63,7 @@ Second, add the kit from the ZIP file:
 
 The **Upload plugin** option is shown only to a workspace owner or administrator, or to an account allowed to upload a plugin.
 
-DeepGE works in the chat and in **Codex** in the ChatGPT desktop app.
+In the ChatGPT desktop app, DeepGE works best in **Codex** compared to the chat.
 
 ### Gemini
 

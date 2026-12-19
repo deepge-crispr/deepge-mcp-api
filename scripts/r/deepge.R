@@ -587,12 +587,18 @@ submit_request <- function(settings, server, request) {
 # The lines of a text, a last empty line included (strsplit leaves it out).
 split_lines <- function(text) strsplit(paste0(text, "\n"), "\n", fixed = TRUE)[[1]]
 
-# The last words of an answer with results: the papers to cite, as the site wrote them, byte for byte.
+# The line before the sentence for the Methods section of a paper, which the site gives with the papers to cite.
+METHODS_LEAD <- "A sentence for the Methods section of a paper, where each number is a reference's place in the list below:"
+
+# The last words of an answer with results: the sentence for the Methods section of a paper, when the site gives one with the references, and then the papers
+# to cite, as the site wrote them, byte for byte, as the last lines.
 papers_to_cite <- function(settings, citations) {
   block <- if (is_object(citations)) citations else list()
   reference_list <- block[["reference_list"]]
   head <- sprintf("The results were produced with DeepGE (%s).", settings$site)
   if (is.character(reference_list) && length(reference_list) == 1L && !is.na(reference_list) && reference_list != "") {
+    sentence <- block[["methods_sentence"]]
+    if (is.character(sentence) && length(sentence) == 1L && !is.na(sentence) && sentence != "") say(paste0(METHODS_LEAD, "\n\n", sentence, "\n\n"))
     say(paste0(head, " Please list these references exactly as written:\n\n"))
     say(paste0(reference_list, "\n"))
     return(invisible(NULL))

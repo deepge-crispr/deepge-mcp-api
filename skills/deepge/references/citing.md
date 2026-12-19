@@ -17,7 +17,7 @@ Only an MCP answer that holds results ends with a last block of text, which hold
 
 A section may have no papers yet and only a text, such as a note that the citation of the platform is not published. Then `must_cite` can be false for that section. Say that the results were produced with DeepGE, and give the text as it is.
 
-The scripts print the block as the last lines of `results`, `run` and `cite`: `The results were produced with DeepGE (<site>). Please list these references exactly as written:`, then `reference_list` byte for byte. Where `reference_list` is empty, they print the line that says the results were produced with DeepGE, and then the text of the sections as it is.
+The scripts print the block as the last lines of `results`, `run` and `cite`: `The results were produced with DeepGE (<site>). Please list these references exactly as written:`, then `reference_list` byte for byte. When the answer holds `methods_sentence`, they print it just before those lines, under one line that says it is for the Methods section of a paper. Where `reference_list` is empty, they print the line that says the results were produced with DeepGE, and then the text of the sections as it is.
 
 ## What an answer looks like
 

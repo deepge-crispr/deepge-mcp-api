@@ -124,15 +124,37 @@ unsaid() { if grep -q -- "$4" "$WORK/$3"; then fail "$1" "$2" "a line like $4 is
 same() { if cmp -s "$3" "$4"; then pass "$1" "$2"; else fail "$1" "$2" "not the same bytes"; fi; }
 # isjson LANGUAGE CASE JQ_CONDITION: the output is JSON and the condition holds
 isjson() { if jq -e "$3" "$WORK/out" > /dev/null 2>&1; then pass "$1" "$2"; else fail "$1" "$2" "the output is not the JSON expected"; fi; }
-# ends_with_papers LANGUAGE CASE FILE: the output ends with the papers to cite, as the site gave them (REFS holds them)
+# The line that says what the sentence for the Methods section of a paper is, as the five scripts print it before the sentence
+METHODS_LEAD="A sentence for the Methods section of a paper, where each number is a reference's place in the list below:"
+# sentence_before_papers LANGUAGE CASE FILE: when the site gives a sentence for the Methods section of a paper (SENTENCE holds it), the output
+# ends with the block the documents of the kit show: the line that says what the sentence is, a blank line, the sentence, a blank line, the line
+# that heads the papers, a blank line and the papers (REFS holds them)
+sentence_before_papers() {
+  if [ ! -s "$WORK/sentence" ]; then skip "$1" "$2" "this site gives no sentence for the Methods section"; return; fi
+  {
+    printf '%s\n\n' "$METHODS_LEAD"
+    cat "$WORK/sentence"
+    printf '\n\nThe results were produced with DeepGE (%s). Please list these references exactly as written:\n\n' "$BASE"
+    cat "$WORK/refs"
+  } > "$WORK/block"
+  tail -c "$(wc -c < "$WORK/block")" "$WORK/$3" > "$WORK/tail_block"
+  same "$1" "$2" "$WORK/block" "$WORK/tail_block"
+}
+# ends_with_papers LANGUAGE CASE FILE: the output ends with the papers to cite, as the site gave them (REFS holds them), with the sentence
+# for the Methods section of a paper before them when the site gives one
 ends_with_papers() {
   tail -c "$(wc -c < "$WORK/refs")" "$WORK/$3" > "$WORK/tail"
   same "$1" "$2" "$WORK/refs" "$WORK/tail"
+  sentence_before_papers "$1" "${2}_and_the_sentence_before_them" "$3"
 }
-# the papers of a route of the site, as the site gave them, with the closing newline the scripts add
+# fetch_refs ROUTE BLOCK: the papers of a route of the site, as the site gave them, with the closing newline the scripts add, and its sentence
+# for the Methods section of a paper. BLOCK is the jq path of the block of papers in the answer: empty when the answer is the block, and
+# .citations when the answer holds it
 fetch_refs() {
-  curl -sS "$BASE/api/v1/$1" | jq -j "$2" > "$WORK/refs"
+  curl -sS "$BASE/api/v1/$1" > "$WORK/answer"
+  jq -j "$2.reference_list" "$WORK/answer" > "$WORK/refs"
   printf '\n' >> "$WORK/refs"
+  jq -j "$2.methods_sentence // empty" "$WORK/answer" > "$WORK/sentence"
 }
 
 # a web server that can be run, and a request for it that is valid (found with a direct dry run: this checks and submits nothing)
@@ -168,8 +190,10 @@ find_lookup() {
 
 # the papers a search answers with, as the site gave them, with the closing newline the scripts add
 fetch_lookup_refs() {
-  curl -sS -H 'Content-Type: application/json' -d "{\"inputs\": $(cat "$LOOKUP_REQUEST"), \"limit\": 2}" "$BASE/api/v1/workflows/$LOOKUP/jobs" | jq -j '.citations.reference_list' > "$WORK/refs"
+  curl -sS -H 'Content-Type: application/json' -d "{\"inputs\": $(cat "$LOOKUP_REQUEST"), \"limit\": 2}" "$BASE/api/v1/workflows/$LOOKUP/jobs" > "$WORK/answer"
+  jq -j '.citations.reference_list' "$WORK/answer" > "$WORK/refs"
   printf '\n' >> "$WORK/refs"
+  jq -j '.citations.methods_sentence // empty' "$WORK/answer" > "$WORK/sentence"
 }
 
 cases_cli() {
@@ -207,7 +231,7 @@ cases_read() {
       echo
     ) "$WORK/out"
     run "$l" cite_server 0 cite "$id"
-    fetch_refs "workflows/$id/citations" .reference_list
+    fetch_refs "workflows/$id/citations" ''
     if [ "$(wc -c < "$WORK/refs")" -gt 1 ]; then ends_with_papers "$l" cite_server_papers_as_written out; fi
   fi
 }
@@ -266,7 +290,7 @@ cases_job() {
   run "$l" status_logs_json 0 status "$job" --tail 1 --json && isjson "$l" status_logs_json_holds_the_log '(.logs | length) == 1 and (.logs[0].lines_shown <= 1)'
   run "$l" status_tail_and_offset 2 status "$job" --tail 1 --offset 0
   run "$l" status_part_of_a_job_in_one_piece 3 status "$job" --part NoSuchPartXyz
-  fetch_refs "jobs/$job/results" .citations.reference_list
+  fetch_refs "jobs/$job/results" .citations
   # A site that cannot hand out the files of a result (the local site of the DeepGE repository keeps them in a store that has no address) cannot try --download: those cases are skipped, and the rest run.
   local file_url files_code=000
   file_url=$(curl -sS "$BASE/api/v1/jobs/$job/results" | jq -r '.files[0].url // empty')

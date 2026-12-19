@@ -322,10 +322,12 @@ def logs_text:
       + ((.text | text | sub("\n+$"; "")) | if . != "" then . + "\n" else "" end)
       + ((.next_offset | whole) as $next | if .more == true and $next != null then "The log goes on: ask again with " + (if $part != "" then "--part " + $part + " " else "" end) + "--offset " + $next + ".\n" else "" end) ]
   | add // "";
-def citations_text($head):
+def citations_text($head; $lead):
   (if obj then . else {} end) as $c
   | $c.reference_list as $r
-  | if ($r | type) == "string" and $r != "" then $head + " Please list these references exactly as written:\n\n" + $r + "\n"
+  | if ($r | type) == "string" and $r != "" then
+      (if ($c.methods_sentence | type) == "string" and $c.methods_sentence != "" then $lead + "\n\n" + $c.methods_sentence + "\n\n" else "" end)
+      + $head + " Please list these references exactly as written:\n\n" + $r + "\n"
     else ([ ($c.sections | if type == "array" then .[] else empty end) | select(obj) | .text | select(type == "string" and . != "") ]) as $t
       | $head + "\n" + (if ($t | length) > 0 then "\n" + ($t | join("\n\n")) + "\n" else "" end)
     end;
@@ -772,11 +774,15 @@ submit_request() { # submit_request WEB_SERVER
 # ---------------------------------------------------------------------------------------------------------------------------------
 # What is said about the answers
 
-# The last words of an answer with results: the papers to cite, as the site wrote them, byte for byte.
+# The line before the sentence for the Methods section of a paper, which the site gives with the papers to cite.
+METHODS_LEAD='A sentence for the Methods section of a paper, where each number is a reference'\''s place in the list below:'
+
+# The last words of an answer with results: the sentence for the Methods section of a paper, when the site gives one with the references, and then the papers
+# to cite, as the site wrote them, byte for byte, as the last lines.
 papers_to_cite() { # papers_to_cite JSON JQ_PATH_OF_THE_BLOCK
   local block=''
   block=$(printf '%s' "$1" | jq -c "$2")
-  printf '%s' "$block" | jq -j --arg head "The results were produced with DeepGE ($SITE)." "$JQ_DEFS"' citations_text($head)'
+  printf '%s' "$block" | jq -j --arg head "The results were produced with DeepGE ($SITE)." --arg lead "$METHODS_LEAD" "$JQ_DEFS"' citations_text($head; $lead)'
 }
 
 # What download_files saved: SAVED_COUNT files, and SAVED_LINES, the line to print for each

@@ -1108,7 +1108,11 @@ function Submit-Request {
 # ---------------------------------------------------------------------------------------------------------------------------------
 # What is said about the answers
 
-# The last words of an answer with results: the papers to cite, as the site wrote them, byte for byte.
+# The line before the sentence for the Methods section of a paper, which the site gives with the papers to cite.
+$script:METHODS_LEAD = 'A sentence for the Methods section of a paper, where each number is a reference''s place in the list below:'
+
+# The last words of an answer with results: the sentence for the Methods section of a paper, when the site gives one with the references, and then the papers
+# to cite, as the site wrote them, byte for byte, as the last lines.
 function Write-PapersToCite {
     param($Settings, $Citations)
     $block = $Citations
@@ -1116,6 +1120,8 @@ function Write-PapersToCite {
     $referenceList = $block['reference_list']
     $head = 'The results were produced with DeepGE (' + $Settings.Site + ').'
     if (($referenceList -is [string]) -and ($referenceList -cne '')) {
+        $sentence = $block['methods_sentence']
+        if (($sentence -is [string]) -and ($sentence -cne '')) { Write-Text ($script:METHODS_LEAD + "`n`n" + $sentence + "`n`n") }
         Write-Text ($head + " Please list these references exactly as written:`n`n")
         Write-Text ($referenceList + "`n")
         return

@@ -127,12 +127,16 @@ deepge run <web_server> inputs.json --file fasta_file=targets.fa --download resu
 `results`, `run` and `cite` end with the papers to cite, as the last lines:
 
 ```
+A sentence for the Methods section of a paper, where each number is a reference's place in the list below:
+
+<the sentence of the site, byte for byte>
+
 The results were produced with DeepGE (<site>). Please list these references exactly as written:
 
 <the references of the site, byte for byte>
 ```
 
-List them exactly as written. An answer of the site that has no references yet and only a text (a note that the citation is not published, for example) is printed as that text. With `--json` the same papers are in the JSON, under `citations`.
+List them exactly as written. When the answer holds a sentence for the Methods section of a paper, it is printed just before them, and the numbers in its brackets are the places of the references in the list. An answer of the site that has no references yet and only a text (a note that the citation is not published, for example) is printed as that text. With `--json` the same papers are in the JSON, under `citations`, and the sentence is `citations.methods_sentence`.
 
 ## The site and the token
 

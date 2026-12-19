@@ -52,7 +52,7 @@ This is the part that is easy to leave out and must not be. Every answer with re
 - Never present the results as your own computation.
 - When the user is writing a paper or a Methods section, give them `methods_sentence` as it stands, and say that its numbers are places in this list, to be renumbered for the reference list of their paper.
 
-`references/citing.md` has the shape of the block and an example. `get_citations` gives the references, with BibTeX, for DeepGE itself, for a web server, or for a job. The scripts print the block as the last lines of `results`, `run` and `cite`, ready to copy as it stands. A description of a web server, a check and a submission carry the same block before there are any results: their instruction says that no results have come back yet, so wait for the results of the job before listing the references.
+`references/citing.md` has the shape of the block and an example. `get_citations` gives the references, with BibTeX, for DeepGE itself, for a web server, or for a job. The scripts print the block as the last lines of `results`, `run` and `cite`, ready to copy as it stands, with `methods_sentence` just before it when the answer holds one. A description of a web server, a check and a submission carry the same block before there are any results: their instruction says that no results have come back yet, so wait for the results of the job before listing the references.
 
 ## Limits
 
@@ -71,7 +71,7 @@ Put the inputs in a file, as in the steps above, and run the whole job:
 python3 scripts/python/deepge.py run <web_server> inputs.json --download results
 ```
 
-`run` checks the request, submits it, waits for the job, shows the results, writes every file to the folder `results` and ends with the papers to cite. For a web server that answers at once it prints the table and ends there. Read the files it wrote, and put the references it printed into the answer as they are. The other commands are the steps of a job one by one:
+`run` checks the request, submits it, waits for the job, shows the results, writes every file to the folder `results` and ends with the papers to cite. For a web server that answers at once it prints the table and ends there. Read the files it wrote, and put the references it printed into the answer as they are. The sentence printed before them is for the Methods section of a paper, so pass it on only when the user is writing one. The other commands are the steps of a job one by one:
 
 | Tool | Script command |
 | - | - |

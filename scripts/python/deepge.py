@@ -528,12 +528,20 @@ def submit_request(settings, server, request):
 # What is said about the answers
 
 
+# The line before the sentence for the Methods section of a paper, which the site gives with the papers to cite.
+METHODS_LEAD = "A sentence for the Methods section of a paper, where each number is a reference's place in the list below:"
+
+
 def papers_to_cite(settings, citations):
-    """The last words of an answer with results: the papers to cite, as the site wrote them, byte for byte."""
+    """The last words of an answer with results: the sentence for the Methods section of a paper, when the site gives one with the references, and then the
+    papers to cite, as the site wrote them, byte for byte, as the last lines."""
     citations = citations if isinstance(citations, dict) else {}
     reference_list = citations.get("reference_list")
     head = "The results were produced with DeepGE (%s)." % settings.site
     if isinstance(reference_list, str) and reference_list != "":
+        sentence = citations.get("methods_sentence")
+        if isinstance(sentence, str) and sentence != "":
+            say(METHODS_LEAD + "\n\n" + sentence + "\n\n")
         say(head + " Please list these references exactly as written:\n\n")
         say(reference_list + "\n")
         return

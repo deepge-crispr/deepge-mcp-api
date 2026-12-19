@@ -73,7 +73,7 @@ The sizes are in `limits.request_bytes` of `GET /api/v1/`: at most 1 MB sent as 
 - A request larger than the size above is a 413 `request_too_large`, answered before the body is read when the request declares its size. A body that stops coming, or that is not whole in the time there is, is a 408 `request_timeout`: send it again. Several large files arriving at once are a 503 `unavailable` with `Retry-After`: wait that long.
 - A value the site cannot read is a 400 `invalid_request`, with the one thing to correct in `error.message`.
 - A refused submission is a 429 with `Retry-After` and `error.retry_after_seconds`. Wait that long. A job that a limit refuses is not counted, and an attempt before the wait is refused again. The limits are in the `limits` field of `GET /api/v1/`: `in_words` reads them in one phrase, and `job_submissions` lists each one.
-- Results carry the block of references: `citations.reference_list` is to be listed exactly as written (see `citing.md`).
+- Results carry the block of references: `citations.reference_list` is to be listed exactly as written, and `citations.methods_sentence` is one sentence for the Methods section of a paper (see `citing.md`).
 
 ## A site with sign-in
 

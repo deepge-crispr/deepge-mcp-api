@@ -9,6 +9,7 @@ A block of the papers to cite comes with these answers: `describe_web_server`, `
 | `must_cite` | `true` when there are references to list. |
 | `instruction` | The rule, in the imperative. In an answer that holds no results it says that none have come back yet, and the rule holds for the answer that reports them. |
 | `reference_list` | Every reference, in the text the website prints, separated by blank lines. Copy it as it is. An MCP answer that holds results leaves this field out, and its references stand in the text that closes the answer. |
+| `methods_sentence` | One sentence for the Methods section of a paper, naming the platform and the web server, with each paper's number in brackets. A number is the paper's place in `papers`, the order of `reference_list`. It is absent when there is nothing to cite. |
 | `papers` | The same papers one by one: `key`, `cite_as` (for example `Author et al. (2019)`), `reference`, `title`, `journal`, `year`, `doi`, `url` and `cited_for`, with `bibtex` in the answer of `get_citations` and in the answers of the REST interface. In an MCP answer that holds results each paper has `key`, `cite_as`, `doi` and `cited_for`, and nothing else. |
 | `sections` | Which papers belong to what: the platform (DeepGE itself), the web server, and the options of the job that bring in more papers. Each section has `files` with the addresses of the text, RIS and BibTeX files for a reference manager. |
 
@@ -31,4 +32,5 @@ The scripts print the block as the last lines of `results`, `run` and `cite`: `T
 - Copy every reference whole, from `reference_list`, or from the text that closes an answer that holds results. A paper is cited for a reason that `cited_for` gives.
 - Do not alter authors, years, titles or DOIs, and do not add a paper that the block does not hold.
 - For a paper, a document or a reference manager, use `get_citations` for the BibTeX of the same papers, or the `files` addresses.
+- When the user is writing a paper, `methods_sentence` is the sentence to put in its Methods. Its numbers are places in this answer's list, so renumber them to the reference list of the paper, or, for a style that does not number its references, replace each number with the `cite_as` of the paper in that place.
 - The block of a job adds the papers of the options that job used to those of its web server. Take the block from the job's own answer, not from the web server's.

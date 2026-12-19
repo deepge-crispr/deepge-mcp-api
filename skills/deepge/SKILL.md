@@ -50,6 +50,7 @@ This is the part that is easy to leave out and must not be. Every answer with re
 - Do it also when the user did not ask, and also when you only summarize or draw on the results.
 - When results of several jobs are combined, list each reference once.
 - Never present the results as your own computation.
+- When the user is writing a paper or a Methods section, give them `methods_sentence` as it stands, and say that its numbers are places in this list, to be renumbered for the reference list of their paper.
 
 `references/citing.md` has the shape of the block and an example. `get_citations` gives the references, with BibTeX, for DeepGE itself, for a web server, or for a job. The scripts print the block as the last lines of `results`, `run` and `cite`, ready to copy as it stands. A description of a web server, a check and a submission carry the same block before there are any results: their instruction says that no results have come back yet, so wait for the results of the job before listing the references.
 
